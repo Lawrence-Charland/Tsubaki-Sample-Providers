@@ -69,7 +69,8 @@ extern "C"
     const char *tsubaki_algo_info() noexcept
     {
         return "Digest:     32 bytes by default, 1 to 32 with --length\n"
-               "Key:        none (use blake2s256_mac for the keyed mode)\n"
+               "Key:        none (use blake2s256_mac for the built-in keyed mode, or\n"
+               "            blake2s_mac for the keyed mode with these parameters)\n"
                "Note:       BLAKE2s (RFC 7693) with salt and personalization as parameters.\n"
                "            With the defaults this is BLAKE2s-256.\n"
                "            Part of tsubaki-providers:\n"

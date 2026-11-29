@@ -91,9 +91,15 @@ tsubaki_provider(xxh64       src/hash/xxh64.cpp)
 
 # Keyed / MAC constructions.
 tsubaki_provider(blake3_keyed src/mac/blake3_keyed.cpp)
+# BLAKE2's own keyed mode with the parameter block exposed, so these two also
+# use the extra-argument channel.
+tsubaki_provider(blake2b_mac src/mac/blake2b_mac.cpp)
+tsubaki_provider(blake2s_mac src/mac/blake2s_mac.cpp)
 tsubaki_provider(kmac128     src/mac/kmac128.cpp)
 tsubaki_provider(kmac256     src/mac/kmac256.cpp)
 tsubaki_provider(hmac_sm3    src/mac/hmac_sm3.cpp)
+tsubaki_provider(hmac_blake2b src/mac/hmac_blake2b.cpp)
+tsubaki_provider(hmac_blake2s src/mac/hmac_blake2s.cpp)
 tsubaki_provider(hmac_sha512_224 src/mac/hmac_sha512_224.cpp)
 tsubaki_provider(hmac_sha512_256 src/mac/hmac_sha512_256.cpp)
 tsubaki_provider(sm4_cmac    src/mac/sm4_cmac.cpp)

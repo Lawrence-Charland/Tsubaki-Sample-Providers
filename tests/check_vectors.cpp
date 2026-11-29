@@ -50,6 +50,12 @@ constexpr std::uint8_t sm4_test_key[16] = {0x01, 0x23, 0x45, 0x67, 0x89, 0xab,
                                            0xcd, 0xef, 0xfe, 0xdc, 0xba, 0x98,
                                            0x76, 0x54, 0x32, 0x10};
 
+// BLAKE2's own keyed mode: the same text key as the HMAC rows, plus "key" for
+// the known-answer checks.
+constexpr std::uint8_t blake2_test_key[] = {'t', 's', 'u', 'b',
+                                            'a', 'k', 'i'};
+constexpr std::uint8_t blake2_abc_key[] = {'k', 'e', 'y'};
+
 // The block-cipher CMAC tables all use the same 128-bit key.
 constexpr std::uint8_t block_test_key[16] = {0x01, 0x23, 0x45, 0x67, 0x89, 0xab,
                                              0xcd, 0xef, 0xfe, 0xdc, 0xba, 0x98,
@@ -190,6 +196,20 @@ int main()
                                                  sha512::block_len>(hmac_key);
                 },
                 hmac_sha512_224_vectors, std::size(hmac_sha512_224_vectors));
+    check_table("hmac_blake2b",
+                [] {
+                    return provider_common::hmac<
+                        provider_common::blake2b_hmac_core,
+                        provider_common::blake2b_hmac_core::block_bytes>(hmac_key);
+                },
+                hmac_blake2b_vectors, std::size(hmac_blake2b_vectors));
+    check_table("hmac_blake2s",
+                [] {
+                    return provider_common::hmac<
+                        provider_common::blake2s_hmac_core,
+                        provider_common::blake2s_hmac_core::block_bytes>(hmac_key);
+                },
+                hmac_blake2s_vectors, std::size(hmac_blake2s_vectors));
     check_table("keccak512", [] { return keccak::sponge<72, 64, 0x01>{}; },
                 keccak512_vectors, std::size(keccak512_vectors));
     check_table("shake128_256", [] { return keccak::sponge<168, 32, 0x1f>{}; },
@@ -264,6 +284,18 @@ int main()
                 blake2b_vectors, std::size(blake2b_vectors));
     check_table("blake2s", [] { return provider_common::blake2s(32); },
                 blake2s_vectors, std::size(blake2s_vectors));
+    check_table("blake2b_mac",
+                [] {
+                    return provider_common::blake2b(64, {}, {}, blake2_test_key,
+                                                    sizeof(blake2_test_key));
+                },
+                blake2b_mac_vectors, std::size(blake2b_mac_vectors));
+    check_table("blake2s_mac",
+                [] {
+                    return provider_common::blake2s(32, {}, {}, blake2_test_key,
+                                                    sizeof(blake2_test_key));
+                },
+                blake2s_mac_vectors, std::size(blake2s_mac_vectors));
 
     // The same core with the parameter block off its defaults: a 32-byte
     // digest, a counting salt and a 16-byte personalization string.
@@ -280,6 +312,39 @@ int main()
             return provider_common::blake2b(32, salt, personal);
         },
         blake2b_256_salted_vectors, std::size(blake2b_256_salted_vectors));
+
+    // The keyed mode with the same non-default parameter block: the key length
+    // shares the first parameter word with the digest length.
+    check_table(
+        "blake2b_mac-256 salted",
+        []
+        {
+            std::array<std::uint8_t, 16> salt{};
+            for (std::size_t i = 0; i < salt.size(); ++i)
+                salt[i] = static_cast<std::uint8_t>(i);
+            const std::array<std::uint8_t, 16> personal = {
+                't', 's', 'u', 'b', 'a', 'k', 'i', ' ',
+                'p', 'r', 'o', 'v', 'i', 'd', 'e', 'r'};
+            return provider_common::blake2b(32, salt, personal, blake2_test_key,
+                                            sizeof(blake2_test_key));
+        },
+        blake2b_mac_256_salted_vectors,
+        std::size(blake2b_mac_256_salted_vectors));
+    check_table(
+        "blake2s_mac-16 salted",
+        []
+        {
+            std::array<std::uint8_t, 16> salt{};
+            for (std::size_t i = 0; i < salt.size(); ++i)
+                salt[i] = static_cast<std::uint8_t>(i);
+            const std::array<std::uint8_t, 16> personal = {
+                't', 's', 'u', 'b', 'a', 'k', 'i', ' ',
+                'p', 'r', 'o', 'v', 'i', 'd', 'e', 'r'};
+            return provider_common::blake2s(16, salt, personal, blake2_test_key,
+                                            sizeof(blake2_test_key));
+        },
+        blake2s_mac_16_salted_vectors,
+        std::size(blake2s_mac_16_salted_vectors));
 
     check_table(
         "cshake128",
@@ -365,6 +430,81 @@ int main()
                                          sha512::block_len>("key");
         },
         abc, "28bc0433ef684ea9877c2f2437aa0ccfc2e8eb3a9b4c731606877b4f");
+    check_message(
+        "hmac_blake2b(key, abc)",
+        [] {
+            return provider_common::hmac<
+                provider_common::blake2b_hmac_core,
+                provider_common::blake2b_hmac_core::block_bytes>("key");
+        },
+        abc,
+        "05cc4815438d5cfe68fff446b8df57828cc96189de4b4e928e3f06d815d64e5b"
+        "c15124a02ffd39859b3e2476da03bc0235ca86df623af2a5631779809e9fd04a");
+    check_message(
+        "hmac_blake2s(key, abc)",
+        [] {
+            return provider_common::hmac<
+                provider_common::blake2s_hmac_core,
+                provider_common::blake2s_hmac_core::block_bytes>("key");
+        },
+        abc, "0018bfddc0c878b3e270c6e59b35af01e164a42d89499c9447a90b58a4d60eb3");
+
+    // A key beyond the compression block takes the hash-the-key path, where
+    // the BLAKE2 core is also used inside HMAC.
+    const std::string long_hmac_key(200, 'k');
+    check_message(
+        "hmac_blake2b(long key, abc)",
+        [&] {
+            return provider_common::hmac<
+                provider_common::blake2b_hmac_core,
+                provider_common::blake2b_hmac_core::block_bytes>(long_hmac_key);
+        },
+        abc,
+        "047f6ef3d5b3c31b5d2d1a987e4ac9261d92541cab6a0906b85934f5ca6e4090"
+        "d514d6a86455931e7c35094b86857777fa968eaac0d1a65a6416f6dd0cf096dd");
+    check_message(
+        "hmac_blake2s(long key, abc)",
+        [&] {
+            return provider_common::hmac<
+                provider_common::blake2s_hmac_core,
+                provider_common::blake2s_hmac_core::block_bytes>(long_hmac_key);
+        },
+        abc, "fac9e7320b78648ca7bb87e3abd5d1fd9e41fb59936a5412b20569d855d1e07e");
+    check_message(
+        "blake2b_mac(key, abc)",
+        [] {
+            return provider_common::blake2b(64, {}, {}, blake2_abc_key,
+                                            sizeof(blake2_abc_key));
+        },
+        abc,
+        "5c6a9a4ae911c02fb7e71a991eb9aea371ae993d4842d206e6020d46f5e41358"
+        "c6d5c277c110ef86c959ed63e6ecaaaceaaff38019a43264ae06acf73b9550b1");
+    check_message(
+        "blake2s_mac(key, abc)",
+        [] {
+            return provider_common::blake2s(32, {}, {}, blake2_abc_key,
+                                            sizeof(blake2_abc_key));
+        },
+        abc, "3f9723437b033bf0c1f4df43cafd0776068cb0a95912de13f3b2952a3aba764d");
+
+    // A key at RFC 7693's limit, the digest width, fills the padded key block.
+    std::array<std::uint8_t, 64> max_key{};
+    max_key.fill('a');
+    check_message(
+        "blake2b_mac(max key, abc)",
+        [&] {
+            return provider_common::blake2b(64, {}, {}, max_key.data(),
+                                            max_key.size());
+        },
+        abc,
+        "3c569549b81496c99e1ffd21db84adb49e43ce709bd433853189e2101ededca2"
+        "fbe1f39f63307ed3023b9c500711b25043860ad18e41677bcb6d4ffd29b69361");
+    check_message(
+        "blake2s_mac(max key, abc)",
+        [&] {
+            return provider_common::blake2s(32, {}, {}, max_key.data(), 32);
+        },
+        abc, "0e47d3f7598e204fa9804f5bad6c24f2b66b9ba487e6e8a27970dc688628d50b");
     check_message(
         "sha512(abc)", [] { return sha512::hasher{}; }, abc,
         "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a"

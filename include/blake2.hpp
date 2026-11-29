@@ -141,18 +141,35 @@ template <typename Word> class blake2
     }
 
   public:
+    // `key` is BLAKE2's own keyed mode (RFC 7693 section 3.3), not HMAC: it
+    // must hold `key_len` bytes when key_len is non-zero, and key_len must not
+    // exceed max_out. The caller validates both.
     blake2(std::size_t out_len, const std::array<std::uint8_t, 16> &salt = {},
-           const std::array<std::uint8_t, 16> &personal = {})
+           const std::array<std::uint8_t, 16> &personal = {},
+           const std::uint8_t *key = nullptr, std::size_t key_len = 0)
         : out_len_(out_len > traits::max_out ? traits::max_out : out_len)
     {
+        const std::size_t key_bytes =
+            key_len > traits::max_out ? traits::max_out : key_len;
+
         h_ = traits::iv;
-        // RFC 7693 section 2.5: digest length, key length (zero here), fanout
-        // and depth all live in the first word of the parameter block.
-        h_[0] ^= Word(0x01010000) ^ Word(out_len_);
+        // RFC 7693 section 2.5: digest length, key length, fanout and depth
+        // all live in the first word of the parameter block.
+        h_[0] ^= Word(0x01010000) ^ Word(key_bytes) << 8 ^ Word(out_len_);
         for (std::size_t i = 0; i < 2; ++i)
         {
             h_[4 + i] ^= read_word(salt.data() + i * sizeof(Word));
             h_[6 + i] ^= read_word(personal.data() + i * sizeof(Word));
+        }
+
+        if (key_bytes != 0)
+        {
+            // The key is zero-padded to a full block and hashed ahead of the
+            // message. With an empty message the buffering in update() leaves
+            // it as the final block, which is what RFC 7693 asks for.
+            std::array<std::uint8_t, traits::block_bytes> block{};
+            std::memcpy(block.data(), key, key_bytes);
+            update(block.data(), block.size());
         }
     }
 
@@ -183,7 +200,9 @@ template <typename Word> class blake2
         }
     }
 
-    std::vector<std::uint8_t> finalize() const
+    // The same digest in a fixed buffer, so a caller that must not allocate
+    // can use it. Bytes past out_len_ stay zero.
+    std::array<std::uint8_t, traits::max_out> finalize_array() const noexcept
     {
         blake2 copy = *this;
         copy.add_counter(copy.buffer_len_);
@@ -191,16 +210,50 @@ template <typename Word> class blake2
             copy.buffer_[i] = 0;
         copy.compress(true);
 
-        std::vector<std::uint8_t> out(copy.out_len_);
+        std::array<std::uint8_t, traits::max_out> out{};
         for (std::size_t i = 0; i < copy.out_len_; ++i)
             out[i] = static_cast<std::uint8_t>(copy.h_[i / sizeof(Word)] >>
                                                (8 * (i % sizeof(Word))));
         return out;
     }
+
+    std::vector<std::uint8_t> finalize() const
+    {
+        const auto full = finalize_array();
+        return std::vector<std::uint8_t>(full.begin(), full.begin() + out_len_);
+    }
 };
 
 using blake2b = blake2<std::uint64_t>;
 using blake2s = blake2<std::uint32_t>;
+
+// Default-constructible, full-width, fixed-size digest: the shape
+// provider_common::hmac wants, because HMAC uses the whole digest of its inner
+// hash and its finalize() is noexcept.
+template <typename Word> class blake2_hmac_core
+{
+  private:
+    using traits = blake2_traits<Word>;
+
+  public:
+    static constexpr std::size_t block_bytes = traits::block_bytes;
+
+    void update(const std::uint8_t *input, std::size_t input_len) noexcept
+    {
+        core_.update(input, input_len);
+    }
+
+    std::array<std::uint8_t, traits::max_out> finalize() const noexcept
+    {
+        return core_.finalize_array();
+    }
+
+  private:
+    blake2<Word> core_{traits::max_out};
+};
+
+using blake2b_hmac_core = blake2_hmac_core<std::uint64_t>;
+using blake2s_hmac_core = blake2_hmac_core<std::uint32_t>;
 } // namespace provider_common
 
 #endif

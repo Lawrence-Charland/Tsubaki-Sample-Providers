@@ -1,12 +1,12 @@
 # tsubaki-providers
 
-Thirty-seven algorithms for the dynamic provider ABI of
+Forty-one algorithms for the dynamic provider ABI of
 [tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next), built by one
 CMake project. Each module is a standalone `.so` (`.dll` on Windows) with no
 dependency beyond libstdc++, so a provider directory holds the whole set.
 
 为 [tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next) 的动态 provider
-ABI 提供三十七个算法，全部由同一个 CMake 工程构建。每个模块都是独立的 `.so`
+ABI 提供四十一个算法，全部由同一个 CMake 工程构建。每个模块都是独立的 `.so`
 （Windows 上是 `.dll`），除 libstdc++ 外没有依赖，一个目录就能放下全套。
 
 | Module | Algorithm | Digest | Keyed |
@@ -15,7 +15,9 @@ ABI 提供三十七个算法，全部由同一个 CMake 工程构建。每个模
 | `aes_cmac.so` | AES-CMAC, 32/48/64 hex chars | 16 B | **yes** |
 | `aria_cmac.so` | ARIA-CMAC (RFC 5794), 32/48/64 hex chars | 16 B | **yes** |
 | `blake2b.so` | BLAKE2b, `--length` 1-64, `--salt`, `--personal` | 64 B | no |
+| `blake2b_mac.so` | BLAKE2b keyed mode, 1-64 byte key, `--length`/`--salt`/`--personal` | 64 B | **yes** |
 | `blake2s.so` | BLAKE2s, `--length` 1-32, `--salt`, `--personal` | 32 B | no |
+| `blake2s_mac.so` | BLAKE2s keyed mode, 1-32 byte key, `--length`/`--salt`/`--personal` | 32 B | **yes** |
 | `blake3.so` | BLAKE3 | 32 B | no |
 | `blake3_keyed.so` | BLAKE3 keyed mode, 64 hex chars | 32 B | **yes** |
 | `camellia_cmac.so` | Camellia-CMAC (RFC 3713), 32/48/64 hex chars | 16 B | **yes** |
@@ -24,6 +26,8 @@ ABI 提供三十七个算法，全部由同一个 CMake 工程构建。每个模
 | `crc32.so` | CRC-32 (IEEE 802.3) | 4 B | no |
 | `crc32c.so` | CRC-32C (Castagnoli) | 4 B | no |
 | `crc64.so` | CRC-64/XZ (ECMA-182) | 8 B | no |
+| `hmac_blake2b.so` | HMAC-BLAKE2b (RFC 2104 over the 64-byte digest) | 64 B | **yes** |
+| `hmac_blake2s.so` | HMAC-BLAKE2s (RFC 2104 over the 32-byte digest) | 32 B | **yes** |
 | `hmac_sha512_224.so` | HMAC-SHA-512/224 | 28 B | **yes** |
 | `hmac_sha512_256.so` | HMAC-SHA-512/256 | 32 B | **yes** |
 | `hmac_sm3.so` | HMAC-SM3 | 32 B | **yes** |
@@ -56,8 +60,9 @@ symbols:
   eight bytes wide. `tsubaki` 2.1.3 reads them back because its listing parser
   now takes the checksum to be whatever precedes the first space; older builds
   guessed by width and turn every such line into a path.
-- **Parameterised hashes** (`blake2b`, `blake2s`, `cshake128`, `cshake256`,
-  `kt128`, `kt256`, `kmac128`, `kmac256`) export `tsubaki_need_more_args()` and
+- **Parameterised hashes** (`blake2b`, `blake2s`, `blake2b_mac`, `blake2s_mac`,
+  `cshake128`, `cshake256`, `kt128`, `kt256`, `kmac128`, `kmac256`) export
+  `tsubaki_need_more_args()` and
   friends. With the defaults each one reproduces the plain algorithm the name
   promises, so a listing written without options stays valid; `tsubaki
   algo <name>` prints the ArgParser script that says what the module
@@ -71,8 +76,9 @@ part of the contract, not a switch, because a listing records only the name.
 - **校验和**（`crc32`、`crc32c`、`crc64`、`adler32`、`xxh64`）只有 4 或 8 字节。
   tsubaki 2.1.3 能读回来，因为清单解析现在把第一个空格之前的整段当作校验和；
   更早的版本靠长度猜，这类行会被当成路径。
-- **参数化摘要**（`blake2b`、`blake2s`、`cshake128`、`cshake256`、`kt128`、
-  `kt256`、`kmac128`、`kmac256`）导出 `tsubaki_need_more_args()` 那一组符号。
+- **参数化摘要**（`blake2b`、`blake2s`、`blake2b_mac`、`blake2s_mac`、
+  `cshake128`、`cshake256`、`kt128`、`kt256`、`kmac128`、`kmac256`）导出
+  `tsubaki_need_more_args()` 那一组符号。
   不给参数时，每个都复现名字所承诺的算法，所以不带选项写出的清单仍然有效；
   `tsubaki algo <名字>` 会打印模块接受的 ArgParser 脚本。
 
@@ -142,9 +148,10 @@ that hashes the test vectors twice: in one pass and in uneven pieces.
 
 ```sh
 export TSUBAKI_DYNAMIC_PROVIDER_PATHS=$PWD/build/linux-gcc-release
-tsubaki --algorithm                       # lists the thirty-seven modules
+tsubaki --algorithm                       # lists the forty-one modules
 tsubaki sum sm3 .                         # provider name, not a built-in
 tsubaki sum hmac_sm3 . -k secret          # keyed provider
+tsubaki sum hmac_blake2b . -k secret      # HMAC over the BLAKE2b digest
 tsubaki sum kmac128 . -k secret           # SP 800-185 keyed provider
 tsubaki sum sm4_cmac . -k 0123456789abcdeffedcba9876543210
 tsubaki sum aes_cmac . -k 0123456789abcdeffedcba9876543210
@@ -154,6 +161,7 @@ tsubaki algo aes_cmac                      # digest width, key format, notes
 tsubaki sum kt128 --custom "my tag" .      # customization string
 tsubaki sum kmac128 . -k secret --custom "my tag"
 tsubaki sum blake2b --length 32 .          # BLAKE2b-256, not a truncation
+tsubaki sum blake2b_mac . -k secret --length 32   # BLAKE2b keyed mode
 tsubaki sum blake2b --length 32 --salt 000102030405060708090a0b0c0d0e0f \
     --personal 74737562616b692070726f7669646572 .
 tsubaki sum crc32 .                        # 8 hex characters, a checksum
@@ -173,6 +181,16 @@ for. `blake3_keyed` takes 32 bytes (64 hex characters), `sm4_cmac` and
 `aria_cmac` take 16, 24 or 32 bytes (32, 48 or 64 characters). For the last
 three, a 32-byte raw key made only of hex digits is read as a 16-byte hex key;
 spell it out as 48 hex characters if that collision matters.
+
+`blake2b_mac` and `blake2s_mac` are BLAKE2's own keyed mode, not HMAC: the key
+is 1-64 or 1-32 bytes taken exactly as given, the same spelling the built-ins
+`blake2b512_mac` and `blake2s256_mac` use. They add the parameter block the
+built-ins keep fixed, so `--length`, `--salt` and `--personal` work with a key.
+
+`blake2b_mac` 和 `blake2s_mac` 是 BLAKE2 自带的带密钥模式，不是 HMAC：密钥就是
+1-64 或 1-32 字节的原样字节，写法和内建的 `blake2b512_mac`、`blake2s256_mac`
+一致。它们把内建固定住的那组参数开放出来，所以带密钥也能用 `--length`、
+`--salt`、`--personal`。
 
 有六个 provider 的密钥是二进制。ABI 把密钥当字节串传，长度单独给出——
 `tsubaki_check_key(key, length)`，以及对应的
