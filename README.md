@@ -2,12 +2,12 @@
 
 Thirty-seven algorithms for the dynamic provider ABI of
 [tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next), built by one
-CMake project. Each module is a standalone `.so` with no dependency beyond
-libstdc++, so a provider directory holds the whole set.
+CMake project. Each module is a standalone `.so` (`.dll` on Windows) with no
+dependency beyond libstdc++, so a provider directory holds the whole set.
 
 为 [tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next) 的动态 provider
-ABI 提供三十七个算法，全部由同一个 CMake 工程构建。每个模块都是独立的 `.so`，除
-libstdc++ 外没有依赖，一个目录就能放下全套。
+ABI 提供三十七个算法，全部由同一个 CMake 工程构建。每个模块都是独立的 `.so`
+（Windows 上是 `.dll`），除 libstdc++ 外没有依赖，一个目录就能放下全套。
 
 | Module | Algorithm | Digest | Keyed |
 | --- | --- | --- | --- |
@@ -104,17 +104,27 @@ warnings), `macos-debug`/`macos-release`, `freebsd-debug`/`freebsd-release`,
 and `posix-debug`/`posix-release` for the other POSIX systems. The Linux
 presets pin their compiler by absolute path, so pass
 `-DCMAKE_CXX_COMPILER=/path/to/c++` on the configure line if yours lives
-elsewhere; the rest use the platform default. `windows-x86_64-debug` and
-`windows-x86_64-release` cross-compile `.dll` modules from a POSIX host with
-`x86_64-w64-mingw32-g++`.
+elsewhere; the rest use the platform default. `windows-x86_64-debug`
+cross-compiles the `.dll` modules from a POSIX host with
+`x86_64-w64-mingw32-g++`; a Windows host gets no preset, as in the main
+repository.
+
+If you would rather not build anything, take the binary from the main
+repository's [releases page](https://github.com/Lawrence-Charland/Tsubaki-Next/releases):
+from 2.3.0 each tarball carries the modules built for the same target under
+`providers/`, and the Windows one carries `.dll` files.
 
 预设与 tsubaki 主仓库一致：`linux-gcc-debug`、`linux-gcc-release`、
 `linux-clang-debug`（换一个编译器核对告警）、`macos-debug`/`macos-release`、
 `freebsd-debug`/`freebsd-release`，以及其它 POSIX 系统用的
 `posix-debug`/`posix-release`。Linux 预设用绝对路径固定了编译器，装在别处就在配置时加
 `-DCMAKE_CXX_COMPILER=/path/to/c++`；其余预设交给系统默认编译器。
-`windows-x86_64-debug` 和 `windows-x86_64-release` 在 POSIX 宿主上用
-`x86_64-w64-mingw32-g++` 交叉编译 `.dll`。
+`windows-x86_64-debug` 在 POSIX 宿主上用 `x86_64-w64-mingw32-g++` 交叉编译 `.dll`；
+和主仓库一样，Windows 宿主不对应任何预设。
+
+不想自己编译的话，直接去主仓库的[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)
+下载二进制：2.3.0 起每个包都在 `providers/` 里附带按同一目标构建的模块，Windows 包里
+是 `.dll`。
 
 ```sh
 cmake --preset linux-gcc-release
