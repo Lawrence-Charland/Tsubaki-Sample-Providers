@@ -60,7 +60,7 @@ symbols:
   `kt128`, `kt256`, `kmac128`, `kmac256`) export `tsubaki_need_more_args()` and
   friends. With the defaults each one reproduces the plain algorithm the name
   promises, so a listing written without options stays valid; `tsubaki
-  algo-info <name>` prints the ArgParser script that says what the module
+  algo <name>` prints the ArgParser script that says what the module
   accepts.
 
 `crc32` and `crc32c` are separate modules on purpose: a CRC's polynomial is
@@ -74,7 +74,7 @@ part of the contract, not a switch, because a listing records only the name.
 - **参数化摘要**（`blake2b`、`blake2s`、`cshake128`、`cshake256`、`kt128`、
   `kt256`、`kmac128`、`kmac256`）导出 `tsubaki_need_more_args()` 那一组符号。
   不给参数时，每个都复现名字所承诺的算法，所以不带选项写出的清单仍然有效；
-  `tsubaki algo-info <名字>` 会打印模块接受的 ArgParser 脚本。
+  `tsubaki algo <名字>` 会打印模块接受的 ArgParser 脚本。
 
 `crc32` 与 `crc32c` 故意是两个模块：多项式和算法名一样是契约的一部分，不是开关，
 因为清单只记录名字。
@@ -104,13 +104,17 @@ warnings), `macos-debug`/`macos-release`, `freebsd-debug`/`freebsd-release`,
 and `posix-debug`/`posix-release` for the other POSIX systems. The Linux
 presets pin their compiler by absolute path, so pass
 `-DCMAKE_CXX_COMPILER=/path/to/c++` on the configure line if yours lives
-elsewhere; the rest use the platform default.
+elsewhere; the rest use the platform default. `windows-x86_64-debug` and
+`windows-x86_64-release` cross-compile `.dll` modules from a POSIX host with
+`x86_64-w64-mingw32-g++`.
 
 预设与 tsubaki 主仓库一致：`linux-gcc-debug`、`linux-gcc-release`、
 `linux-clang-debug`（换一个编译器核对告警）、`macos-debug`/`macos-release`、
 `freebsd-debug`/`freebsd-release`，以及其它 POSIX 系统用的
 `posix-debug`/`posix-release`。Linux 预设用绝对路径固定了编译器，装在别处就在配置时加
 `-DCMAKE_CXX_COMPILER=/path/to/c++`；其余预设交给系统默认编译器。
+`windows-x86_64-debug` 和 `windows-x86_64-release` 在 POSIX 宿主上用
+`x86_64-w64-mingw32-g++` 交叉编译 `.dll`。
 
 ```sh
 cmake --preset linux-gcc-release
@@ -136,7 +140,7 @@ tsubaki sum sm4_cmac . -k 0123456789abcdeffedcba9876543210
 tsubaki sum aes_cmac . -k 0123456789abcdeffedcba9876543210
 tsubaki sum camellia_cmac . -k <32, 48 or 64 hex chars>
 tsubaki sum blake3_keyed . -k <64 hex chars>
-tsubaki algo-info aes_cmac                 # digest width, key format, notes
+tsubaki algo aes_cmac                      # digest width, key format, notes
 tsubaki sum kt128 --custom "my tag" .      # customization string
 tsubaki sum kmac128 . -k secret --custom "my tag"
 tsubaki sum blake2b --length 32 .          # BLAKE2b-256, not a truncation
@@ -172,10 +176,10 @@ spell it out as 48 hex characters if that collision matters.
 
 Every module is compiled against
 [`include/dynamic_provider_header.hpp`](./include/dynamic_provider_header.hpp),
-a copy of tsubaki's contract: four required `extern "C"` symbols plus an
-optional `tsubaki_algo_info()`, `noexcept` throughout, lowercase hex of at least
-32 characters, and the name is the contract. Every module here exports the
-optional symbol, so `tsubaki algo-info` has something to print. The key is
+a copy of tsubaki's contract: two required `extern "C"` symbols, an optional key
+pair, plus an optional `tsubaki_algo_info()`; `noexcept` throughout, lowercase
+hex of at least 32 characters, and the name is the contract. Every module here exports the
+optional symbol, so `tsubaki algo` has something to print. The key is
 passed with an explicit length, so a module built against the older two-argument
 `tsubaki_check_key()` has to be rebuilt. The `Source:`
 line in that output is tsubaki's own -- `built-in` or the module path -- and is
@@ -183,9 +187,9 @@ not part of what a module returns.
 
 每个模块都对着
 [`include/dynamic_provider_header.hpp`](./include/dynamic_provider_header.hpp)
-编译，那是 tsubaki 契约的副本：四个必需的 `extern "C"` 符号，外加一个可选的
-`tsubaki_algo_info()`，全程 `noexcept`、至少 32 个字符的小写十六进制，且名字本身
-就是契约。本目录的模块全都导出了那个可选符号，所以 `tsubaki algo-info` 有东西可打。
+编译，那是 tsubaki 契约的副本：两个必需的 `extern "C"` 符号、一组可选的密钥符号，
+外加一个可选的 `tsubaki_algo_info()`，全程 `noexcept`、至少 32 个字符的小写十六进
+制，且名字本身就是契约。本目录的模块全都导出了那个可选符号，所以 `tsubaki algo` 有东西可打。
 密钥带长度传递，所以按旧的单参数 `tsubaki_check_key()` 编译的模块必须重编译。
 输出里的 `Source:` 那一行是 tsubaki 自己加的——内建显示 `built-in`，动态模块显示
 `.so` 路径——不属于模块返回的内容。

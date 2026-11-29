@@ -159,6 +159,44 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "windows-x86_64-debug",
+      "displayName": "Windows x86_64 Debug (cross, MinGW-w64)",
+      "inherits": "base",
+      "condition": {
+        "type": "not",
+        "condition": {
+          "type": "equals",
+          "lhs": "${hostSystemName}",
+          "rhs": "Windows"
+        }
+      },
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Windows",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "x86_64-w64-mingw32-g++"
+      },
+      "description": "Cross build from a POSIX host; the .dll modules load on Windows 10 and newer."
+    },
+    {
+      "name": "windows-x86_64-release",
+      "displayName": "Windows x86_64 Release (cross, MinGW-w64)",
+      "inherits": "base",
+      "condition": {
+        "type": "not",
+        "condition": {
+          "type": "equals",
+          "lhs": "${hostSystemName}",
+          "rhs": "Windows"
+        }
+      },
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Windows",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_COMPILER": "x86_64-w64-mingw32-g++"
+      },
+      "description": "Cross build from a POSIX host; the .dll modules load on Windows 10 and newer."
     }
   ],
   "buildPresets": [
@@ -256,6 +294,30 @@
             "Darwin",
             "FreeBSD"
           ]
+        }
+      }
+    },
+    {
+      "name": "windows-x86_64-debug",
+      "configurePreset": "windows-x86_64-debug",
+      "condition": {
+        "type": "not",
+        "condition": {
+          "type": "equals",
+          "lhs": "${hostSystemName}",
+          "rhs": "Windows"
+        }
+      }
+    },
+    {
+      "name": "windows-x86_64-release",
+      "configurePreset": "windows-x86_64-release",
+      "condition": {
+        "type": "not",
+        "condition": {
+          "type": "equals",
+          "lhs": "${hostSystemName}",
+          "rhs": "Windows"
         }
       }
     }

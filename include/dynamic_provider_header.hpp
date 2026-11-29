@@ -7,9 +7,9 @@
 #include <cstddef>
 
 // The contract between tsubaki and a provider module, in full: a provider is a
-// shared object exporting the four required symbols below, an optional
-// tsubaki_algo_info(), and an optional trio that lets it declare extra
-// command-line arguments. tsubaki reaches it through nothing else.
+// shared object exporting the two required symbols below, an optional key pair,
+// an optional tsubaki_algo_info(), and an optional trio that lets it declare
+// extra command-line arguments. tsubaki reaches it through nothing else.
 //
 //   - Only plain data crosses the boundary. The `char *` and `const char **`
 //     arguments are tsubaki's memory: read-only, and valid only for the length
@@ -45,10 +45,13 @@
 //   - The name is the contract. A digest that changes length or meaning needs a
 //     new name, not a new version of the old one: a manifest records only the
 //     name, so keeping it means keeping the old output.
-//   - tsubaki_check_key() is asked only for a keyed provider, and only about a
-//     non-empty key; it decides whether the key is acceptable. The key is a
-//     byte string, not a C string: it is not NUL terminated and may contain NUL
-//     bytes, and `length` is the only length there is.
+//   - tsubaki_is_keyed() is optional: without it the provider is unkeyed, and
+//     tsubaki_check_key() is not looked up at all. A keyed provider exports it
+//     returning true, and must then also export tsubaki_check_key(), which is
+//     asked only about a non-empty key and decides whether that key is
+//     acceptable. The key is a byte string, not a C string: it is not NUL
+//     terminated and may contain NUL bytes, and `length` is the only length
+//     there is.
 //   - tsubaki_algo_info() is optional. When the symbol is missing, tsubaki
 //     prints "No information provided." A module that exports it returns a
 //     short, static, human-readable description of the algorithm and the key
@@ -75,7 +78,7 @@
 //     ap_entry field -- whose grammar and keys are documented in
 //     https://github.com/Lawrence-Charland/LC-ArgParser (docs/USAGE.md,
 //     "Script language"). Return a literal: the string is read-only and needed
-//     only for the call. `tsubaki algo-info` prints it verbatim under an
+//     only for the call. `tsubaki algo` prints it verbatim under an
 //     "ArgParser script:" line once tsubaki_need_more_args() says yes, and
 //     does not parse it, so what the module accepts is visible from the module
 //     itself. A null return is fatal on both paths, with status 70; a
@@ -116,8 +119,9 @@
 //     same glibc generation that tsubaki was linked with.
 //
 // tsubaki 与 provider 模块之间的契约，全文如下：provider 是一个共享对象
-// （`.so`），导出下面四个必需符号，外加一个可选的 tsubaki_algo_info()，以及一组
-// 可选的、用来声明额外命令行参数的三个符号；tsubaki 也只通过它们访问 provider。
+// （`.so`），导出下面两个必需符号，外加一组可选的密钥符号、一个可选的
+// tsubaki_algo_info()，以及一组可选的、用来声明额外命令行参数的三个符号；
+// tsubaki 也只通过它们访问 provider。
 //
 //   - 跨边界的只有纯数据。`char *` 和 `const char **` 参数是 tsubaki 的内存：
 //     只读，且只在本次调用期间有效，所以模块不能保留任何交到它手里的指针。返回值
@@ -151,8 +155,9 @@
 //   -
 //   名字就是契约。摘要的长度或含义变了，就要换新名字，而不是在旧名字下出新版本：
 //     清单只记录名字，留着名字就等于承诺输出不变。
-//   - tsubaki_check_key() 只在 provider
-//   带密钥时被询问，而且只会收到非空密钥；由它
+//   - tsubaki_is_keyed() 是可选的：没有这个符号就表示 provider 不带密钥，
+//     tsubaki_check_key() 也完全不会被查找。带密钥的 provider 导出它并返回
+//     true，此时必须一并导出 tsubaki_check_key()；后者只会收到非空密钥，由它
 //     判断该密钥是否可用。密钥是字节串而不是 C 字符串：它不以 NUL
 //     结尾，里面可以 有 NUL 字节，长度只有 `length` 这一个来源。
 //   - tsubaki_algo_info() 是可选的。模块没有导出这个符号时，tsubaki 打印
@@ -176,7 +181,7 @@
 //     与键名见 https://github.com/Lawrence-Charland/LC-ArgParser
 //     （docs/USAGE.md 的 “Script language”）。直接返回字面量即可：字符串只读，
 //     且只在本次调用内需要。只要 tsubaki_need_more_args() 说是，`tsubaki
-//     algo-info` 就会把这段脚本原样打印在 “ArgParser script:” 之下，且不解析
+//     algo` 就会把这段脚本原样打印在 “ArgParser script:” 之下，且不解析
 //     它，所以模块接受什么参数，从模块本身就能看出来。返回空指针在两条路径上
 //     都是致命错误（状态码 70）；脚本写错则只在 `tsubaki sum` 注册条目时才被
 //     发现，同样是 70，且 tsubaki_take_args() 不会被调用。
@@ -237,9 +242,12 @@ extern "C"
     // Optional: a module may omit this symbol entirely.
     const char *tsubaki_algo_info() noexcept;
 
+    // Optional. A missing symbol means unkeyed, exactly like returning false,
+    // and the checker below is then never looked up.
     bool tsubaki_is_keyed() noexcept;
 
-    // `key` is a byte string of `length` bytes, not a C string.
+    // `key` is a byte string of `length` bytes, not a C string. Required when
+    // tsubaki_is_keyed() returns true.
     bool tsubaki_check_key(const char *key, std::size_t length) noexcept;
 
     // `length` is 0 for a provider that ignores the key.

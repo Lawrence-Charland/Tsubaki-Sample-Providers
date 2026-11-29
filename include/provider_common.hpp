@@ -15,15 +15,52 @@
 #include <cstdint>
 #include <cstring>
 #include <expected>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <fcntl.h>
+#include <io.h>
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <unistd.h>
 
 namespace provider_common
 {
 inline constexpr std::size_t read_buffer_size = 64 * 1024;
+
+// tsubaki hands out UTF-8, the Windows filesystem wants UTF-16. _O_BINARY
+// keeps CRLF translation and the 0x1A EOF rule out of the digest.
+#if defined(_WIN32)
+inline int open_readonly(const char *path)
+{
+    const int length = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
+    if (length <= 1)
+        return -1;
+    std::wstring wide(static_cast<std::size_t>(length), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, wide.data(), length);
+    return _wopen(wide.c_str(), _O_RDONLY | _O_NOINHERIT | _O_BINARY);
+}
+#else
+inline int open_readonly(const char *path)
+{
+    return ::open(path, O_RDONLY | O_CLOEXEC);
+}
+#endif
+
+inline void close_fd(int fd)
+{
+#if defined(_WIN32)
+    _close(fd);
+#else
+    ::close(fd);
+#endif
+}
 
 inline std::string to_hex(const std::uint8_t *data, std::size_t len)
 {
@@ -65,7 +102,7 @@ template <typename Hasher>
 void hash_file(Hasher &hasher, const char *path,
                std::expected<std::string, std::error_code> &out)
 {
-    const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+    const int fd = open_readonly(path);
     if (fd < 0)
     {
         out = system_failure(errno);
@@ -75,13 +112,18 @@ void hash_file(Hasher &hasher, const char *path,
     std::array<std::uint8_t, read_buffer_size> buffer;
     for (;;)
     {
+#if defined(_WIN32)
+        const int got =
+            _read(fd, buffer.data(), static_cast<unsigned int>(buffer.size()));
+#else
         const ssize_t got = ::read(fd, buffer.data(), buffer.size());
+#endif
         if (got < 0)
         {
             if (errno == EINTR)
                 continue;
             const int error = errno;
-            ::close(fd);
+            close_fd(fd);
             out = system_failure(error);
             return;
         }
@@ -89,12 +131,13 @@ void hash_file(Hasher &hasher, const char *path,
             break;
         hasher.update(buffer.data(), static_cast<std::size_t>(got));
     }
-    ::close(fd);
+    close_fd(fd);
     out = to_hex(hasher.finalize());
 }
 
 template <typename Hasher>
-void hash_file(const char *path, std::expected<std::string, std::error_code> &out)
+void hash_file(const char *path,
+               std::expected<std::string, std::error_code> &out)
 {
     Hasher hasher;
     hash_file(hasher, path, out);
@@ -131,8 +174,8 @@ struct passed_args
     // Empty when the entry matched nothing.
     std::string_view at(std::size_t index) const noexcept
     {
-        if (content == nullptr || index >= count || content[index].contentc == 0 ||
-            content[index].contentv == nullptr)
+        if (content == nullptr || index >= count ||
+            content[index].contentc == 0 || content[index].contentv == nullptr)
             return {};
         return content[index].contentv[0];
     }

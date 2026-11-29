@@ -4,13 +4,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(tsubaki-providers LANGUAGES CXX)
 
-# Same platform floor as tsubaki itself: the providers read files with
-# fcntl.h/unistd.h and are dlopen'd, so they target POSIX systems only.
-if(WIN32 AND NOT CYGWIN)
-    message(FATAL_ERROR
-        "tsubaki-providers target POSIX systems only (fcntl.h, unistd.h). "
-        "Native Windows is not supported; build under Cygwin or WSL instead.")
-endif()
+# Same platform floor as tsubaki itself: files are read through fcntl.h and
+# unistd.h on POSIX, io.h and _wopen on Windows, and the module is loaded with
+# dlopen or LoadLibrary.
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,8 +27,9 @@ endif()
 # TSUBAKI_DYNAMIC_PROVIDER_PATHS entry covers the whole set.
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
-# tsubaki only loads files whose extension is exactly .so and it does not strip
-# a "lib" prefix, so the output name has to be the algorithm name itself.
+# tsubaki loads files whose extension is .so on POSIX and .dll on Windows, and
+# it does not strip a "lib" prefix, so the output name has to be the algorithm
+# name itself.
 function(tsubaki_provider name)
     add_library(${name} MODULE ${ARGN})
     # TSUBAKI_INCLUDE_DIR comes first so an external tsubaki tree, when given,
@@ -51,6 +48,11 @@ function(tsubaki_provider name)
     endif()
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${name} PRIVATE -Wall -Wextra)
+        if(WIN32)
+            # LoadLibrary fails on a module that still imports libstdc++-6.dll
+            # or libwinpthread-1.dll; a Windows machine has neither.
+            target_link_options(${name} PRIVATE -static)
+        endif()
     endif()
 endfunction()
 
@@ -107,4 +109,7 @@ target_include_directories(check_vectors PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 target_compile_options(check_vectors PRIVATE -Wall -Wextra)
+if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_link_options(check_vectors PRIVATE -static)
+endif()
 add_test(NAME provider_vectors COMMAND check_vectors)
