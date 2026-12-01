@@ -270,10 +270,23 @@ int main()
                                                                seed::block_len);
                 },
                 seed_cmac_vectors, std::size(seed_cmac_vectors));
-    check_table("crc32", [] { return provider_common::crc32_ieee{}; },
-                crc32_vectors, std::size(crc32_vectors));
-    check_table("crc32c", [] { return provider_common::crc32_castagnoli{}; },
-                crc32c_vectors, std::size(crc32c_vectors));
+    check_table("crc32/ieee", [] { return provider_common::crc32_ieee{}; },
+                crc32_ieee_vectors, std::size(crc32_ieee_vectors));
+    check_table("crc32/castagnoli",
+                [] { return provider_common::crc32_castagnoli{}; },
+                crc32_castagnoli_vectors, std::size(crc32_castagnoli_vectors));
+    check_table("crc32/bzip2", [] { return provider_common::crc32_bzip2{}; },
+                crc32_bzip2_vectors, std::size(crc32_bzip2_vectors));
+    check_table("crc32/mpeg2", [] { return provider_common::crc32_mpeg2{}; },
+                crc32_mpeg2_vectors, std::size(crc32_mpeg2_vectors));
+    check_table("crc32/posix", [] { return provider_common::crc32_posix{}; },
+                crc32_posix_vectors, std::size(crc32_posix_vectors));
+    check_table("crc32/jamcrc", [] { return provider_common::crc32_jamcrc{}; },
+                crc32_jamcrc_vectors, std::size(crc32_jamcrc_vectors));
+    check_table("crc32/xfer", [] { return provider_common::crc32_xfer{}; },
+                crc32_xfer_vectors, std::size(crc32_xfer_vectors));
+    check_table("crc32/autosar", [] { return provider_common::crc32_autosar{}; },
+                crc32_autosar_vectors, std::size(crc32_autosar_vectors));
     check_table("crc64", [] { return provider_common::crc64_xz{}; },
                 crc64_vectors, std::size(crc64_vectors));
     check_table("adler32", [] { return provider_common::adler32{}; },

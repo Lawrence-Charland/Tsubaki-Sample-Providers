@@ -6,7 +6,7 @@ CMake project. Each module is a standalone `.so` (`.dll` on Windows) with no
 dependency beyond libstdc++, so a provider directory holds the whole set.
 
 为 [tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next) 的动态 provider
-ABI 提供四十一个算法，全部由同一个 CMake 工程构建。每个模块都是独立的 `.so`
+ABI 提供四十个算法，全部由同一个 CMake 工程构建。每个模块都是独立的 `.so`
 （Windows 上是 `.dll`），除 libstdc++ 外没有依赖，一个目录就能放下全套。
 
 | Module | Algorithm | Digest | Keyed |
@@ -23,8 +23,7 @@ ABI 提供四十一个算法，全部由同一个 CMake 工程构建。每个模
 | `camellia_cmac.so` | Camellia-CMAC (RFC 3713), 32/48/64 hex chars | 16 B | **yes** |
 | `cshake128.so` | cSHAKE128, `--custom`, `--length` 1-128 | 32 B | no |
 | `cshake256.so` | cSHAKE256, `--custom`, `--length` 1-128 | 64 B | no |
-| `crc32.so` | CRC-32 (IEEE 802.3) | 4 B | no |
-| `crc32c.so` | CRC-32C (Castagnoli) | 4 B | no |
+| `crc32.so` | CRC-32, `--variant` ieee/castagnoli/bzip2/mpeg2/posix/jamcrc/xfer/autosar | 4 B | no |
 | `crc64.so` | CRC-64/XZ (ECMA-182) | 8 B | no |
 | `hmac_blake2b.so` | HMAC-BLAKE2b (RFC 2104 over the 64-byte digest) | 64 B | **yes** |
 | `hmac_blake2s.so` | HMAC-BLAKE2s (RFC 2104 over the 32-byte digest) | 32 B | **yes** |
@@ -56,8 +55,8 @@ ABI 提供四十一个算法，全部由同一个 CMake 工程构建。每个模
 Two groups here need the newer tsubaki ABI rather than the original four
 symbols:
 
-- **Checksums** (`crc32`, `crc32c`, `crc64`, `adler32`, `xxh64`) are four or
-  eight bytes wide. `tsubaki` 2.1.3 reads them back because its listing parser
+- **Checksums** (`crc32`, `crc64`, `adler32`, `xxh64`) are four or eight bytes
+  wide. `tsubaki` 2.1.3 reads them back because its listing parser
   now takes the checksum to be whatever precedes the first space; older builds
   guessed by width and turn every such line into a path.
 - **Parameterised hashes** (`blake2b`, `blake2s`, `blake2b_mac`, `blake2s_mac`,
@@ -68,12 +67,20 @@ symbols:
   algo <name>` prints the ArgParser script that says what the module
   accepts.
 
-`crc32` and `crc32c` are separate modules on purpose: a CRC's polynomial is
-part of the contract, not a switch, because a listing records only the name.
+`crc32` is both a checksum and a parameterised hash: `--variant` picks one of
+the eight CRC-32 parameter sets of the catalogue — `ieee` (the default, and the
+CRC-32 zlib, PKZIP and Ethernet use), `castagnoli` (CRC-32C, which used to be a
+module of its own), `bzip2`, `mpeg2`, `posix`, `jamcrc`, `xfer` and `autosar` —
+while the bare `crc32` stays byte for byte the checksum this module always
+produced. A listing records the module name and nothing else, so record the
+switch too: `-r--variant=castagnoli` writes the `# Argument:` line that
+`verify` replays. A listing written before the merge still says `# Algorithm:
+crc32c`; rewrite that header to `crc32` and add `# Argument:
+--variant=castagnoli` to read it back.
 
 上面两组依赖新版 ABI，而不是最早的四个符号：
 
-- **校验和**（`crc32`、`crc32c`、`crc64`、`adler32`、`xxh64`）只有 4 或 8 字节。
+- **校验和**（`crc32`、`crc64`、`adler32`、`xxh64`）只有 4 或 8 字节。
   tsubaki 2.1.3 能读回来，因为清单解析现在把第一个空格之前的整段当作校验和；
   更早的版本靠长度猜，这类行会被当成路径。
 - **参数化摘要**（`blake2b`、`blake2s`、`blake2b_mac`、`blake2s_mac`、
@@ -82,8 +89,14 @@ part of the contract, not a switch, because a listing records only the name.
   不给参数时，每个都复现名字所承诺的算法，所以不带选项写出的清单仍然有效；
   `tsubaki algo <名字>` 会打印模块接受的 ArgParser 脚本。
 
-`crc32` 与 `crc32c` 故意是两个模块：多项式和算法名一样是契约的一部分，不是开关，
-因为清单只记录名字。
+`crc32` 既属于校验和，也属于参数化摘要：`--variant` 在目录里的八组 CRC-32 参数中
+选一组——`ieee`（默认，也就是 zlib、PKZIP 和以太网用的 CRC-32）、`castagnoli`
+（CRC-32C，过去是单独的模块）、`bzip2`、`mpeg2`、`posix`、`jamcrc`、`xfer` 和
+`autosar`——而不带参数的 `crc32` 仍是这个模块一直产出的那个校验和，逐字节不变。
+清单只记录模块名，不记录开关，所以要把开关一起记下：`-r--variant=castagnoli`
+写出的 `# Argument:` 行正是 `verify` 回放的内容。合并前写出的清单头仍是
+`# Algorithm: crc32c`，把头改成 `crc32`、再补一行
+`# Argument: --variant=castagnoli` 就能读回来。
 
 ## Layout / 目录结构
 
@@ -148,7 +161,7 @@ that hashes the test vectors twice: in one pass and in uneven pieces.
 
 ```sh
 export TSUBAKI_DYNAMIC_PROVIDER_PATHS=$PWD/build/linux-gcc-release
-tsubaki --algorithm                       # lists the forty-one modules
+tsubaki --algorithm                       # lists the forty modules
 tsubaki sum sm3 .                         # provider name, not a built-in
 tsubaki sum hmac_sm3 . -k secret          # keyed provider
 tsubaki sum hmac_blake2b . -k secret      # HMAC over the BLAKE2b digest
@@ -165,6 +178,7 @@ tsubaki sum blake2b_mac . -k secret --length 32   # BLAKE2b keyed mode
 tsubaki sum blake2b --length 32 --salt 000102030405060708090a0b0c0d0e0f \
     --personal 74737562616b692070726f7669646572 .
 tsubaki sum crc32 .                        # 8 hex characters, a checksum
+tsubaki sum crc32 --variant castagnoli .   # CRC-32C, the former crc32c module
 ```
 
 A built-in name always wins, so a provider cannot shadow one.
@@ -206,7 +220,8 @@ Every module is compiled against
 [`include/dynamic_provider_header.hpp`](./include/dynamic_provider_header.hpp),
 a copy of tsubaki's contract: two required `extern "C"` symbols, an optional key
 pair, plus an optional `tsubaki_algo_info()`; `noexcept` throughout, lowercase
-hex of at least 32 characters, and the name is the contract. Every module here exports the
+hex of at least 32 characters; the module name is an identifier, not a promise
+about which parameters a run used. Every module here exports the
 optional symbol, so `tsubaki algo` has something to print. The key is
 passed with an explicit length, so a module built against the older two-argument
 `tsubaki_check_key()` has to be rebuilt. The `Source:`
@@ -217,7 +232,7 @@ not part of what a module returns.
 [`include/dynamic_provider_header.hpp`](./include/dynamic_provider_header.hpp)
 编译，那是 tsubaki 契约的副本：两个必需的 `extern "C"` 符号、一组可选的密钥符号，
 外加一个可选的 `tsubaki_algo_info()`，全程 `noexcept`、至少 32 个字符的小写十六进
-制，且名字本身就是契约。本目录的模块全都导出了那个可选符号，所以 `tsubaki algo` 有东西可打。
+制；模块名只是标识符，不替这一次运行的参数作保证。本目录的模块全都导出了那个可选符号，所以 `tsubaki algo` 有东西可打。
 密钥带长度传递，所以按旧的单参数 `tsubaki_check_key()` 编译的模块必须重编译。
 输出里的 `Source:` 那一行是 tsubaki 自己加的——内建显示 `built-in`，动态模块显示
 `.so` 路径——不属于模块返回的内容。

@@ -82,9 +82,9 @@ tsubaki_provider(cshake128   src/hash/cshake128.cpp)
 tsubaki_provider(cshake256   src/hash/cshake256.cpp)
 
 # Checksums: four or eight bytes wide, only usable because the minimum
-# checksum width dropped to CRC32's.
+# checksum width dropped to CRC32's. crc32 carries the whole CRC-32 family
+# behind --variant, so eight parameter sets still cost one module.
 tsubaki_provider(crc32       src/hash/crc32.cpp)
-tsubaki_provider(crc32c      src/hash/crc32c.cpp)
 tsubaki_provider(crc64       src/hash/crc64.cpp)
 tsubaki_provider(adler32     src/hash/adler32.cpp)
 tsubaki_provider(xxh64       src/hash/xxh64.cpp)

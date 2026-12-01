@@ -702,12 +702,14 @@ inline constexpr test_vector kmac128_custom_vectors[] = {
     {5000, "f535896ed6cc4e556a347366f711149fa0ead25c7b87071f6d1e6f3d096f1b6d"},
 };
 
-// Checksums and the parameterised hashes. CRC-32, Adler-32 and the
-// hashlib-backed BLAKE2 rows come from zlib and Python; CRC-32C, CRC-64/XZ,
-// XXH64 and the cSHAKE rows come from the independent implementation in the
-// generator, whose Keccak is checked against hashlib's SHAKE first.
+// Checksums and the parameterised hashes. CRC-32/IEEE, Adler-32 and the
+// hashlib-backed BLAKE2 rows come from zlib and Python; the other CRC-32
+// variants, CRC-64/XZ, XXH64 and the cSHAKE rows come from the independent
+// implementation in the generator, whose Keccak is checked against hashlib's
+// SHAKE first. Each CRC parameter set is checked against its catalogue
+// "123456789" check value before any row is produced.
 
-inline constexpr test_vector crc32_vectors[] = {
+inline constexpr test_vector crc32_ieee_vectors[] = {
     {0, "00000000"},
     {1, "d202ef8d"},
     {3, "0854897f"},
@@ -725,7 +727,7 @@ inline constexpr test_vector crc32_vectors[] = {
     {5000, "c1607408"},
 };
 
-inline constexpr test_vector crc32c_vectors[] = {
+inline constexpr test_vector crc32_castagnoli_vectors[] = {
     {0, "00000000"},
     {1, "527d5351"},
     {3, "92fd4bfa"},
@@ -741,6 +743,114 @@ inline constexpr test_vector crc32c_vectors[] = {
     {1024, "2af62c0c"},
     {4096, "719077fc"},
     {5000, "83f68e3a"},
+};
+
+inline constexpr test_vector crc32_bzip2_vectors[] = {
+    {0, "00000000"},
+    {1, "b1f7404b"},
+    {3, "9300784d"},
+    {55, "4e7f79cb"},
+    {56, "0cf366a3"},
+    {64, "4342f70a"},
+    {65, "fe436c92"},
+    {111, "5ddf5c91"},
+    {112, "b31b87b5"},
+    {127, "bd3518a4"},
+    {128, "d0e74fbc"},
+    {129, "2e2f574c"},
+    {1024, "d372323e"},
+    {4096, "c9ef9f7c"},
+    {5000, "97a519b6"},
+};
+
+inline constexpr test_vector crc32_mpeg2_vectors[] = {
+    {0, "ffffffff"},
+    {1, "4e08bfb4"},
+    {3, "6cff87b2"},
+    {55, "b1808634"},
+    {56, "f30c995c"},
+    {64, "bcbd08f5"},
+    {65, "01bc936d"},
+    {111, "a220a36e"},
+    {112, "4ce4784a"},
+    {127, "42cae75b"},
+    {128, "2f18b043"},
+    {129, "d1d0a8b3"},
+    {1024, "2c8dcdc1"},
+    {4096, "36106083"},
+    {5000, "685ae649"},
+};
+
+inline constexpr test_vector crc32_posix_vectors[] = {
+    {0, "ffffffff"},
+    {1, "ffffffff"},
+    {3, "2464054d"},
+    {55, "33c35abc"},
+    {56, "61a98a97"},
+    {64, "d07bb95b"},
+    {65, "ef5320d5"},
+    {111, "6c4de563"},
+    {112, "f1510592"},
+    {127, "1b981155"},
+    {128, "9647a500"},
+    {129, "a0c5d689"},
+    {1024, "58786036"},
+    {4096, "be105860"},
+    {5000, "7d2a4152"},
+};
+
+inline constexpr test_vector crc32_jamcrc_vectors[] = {
+    {0, "ffffffff"},
+    {1, "2dfd1072"},
+    {3, "f7ab7680"},
+    {55, "02b0252b"},
+    {56, "1403ec6a"},
+    {64, "eff13173"},
+    {65, "bf3f9027"},
+    {111, "234ad955"},
+    {112, "c62f936b"},
+    {127, "213b7e55"},
+    {128, "db9af2a8"},
+    {129, "356e3208"},
+    {1024, "841b202f"},
+    {4096, "2b9a06f8"},
+    {5000, "3e9f8bf7"},
+};
+
+inline constexpr test_vector crc32_xfer_vectors[] = {
+    {0, "00000000"},
+    {1, "00000000"},
+    {3, "0000ae5e"},
+    {55, "63d05599"},
+    {56, "d055ba8c"},
+    {64, "8a61b39d"},
+    {65, "61b3e566"},
+    {111, "5a2f8e20"},
+    {112, "2f8e3d03"},
+    {127, "6841305a"},
+    {128, "413053bd"},
+    {129, "3053c1ef"},
+    {1024, "d7dc5cab"},
+    {4096, "30718afc"},
+    {5000, "928f6911"},
+};
+
+inline constexpr test_vector crc32_autosar_vectors[] = {
+    {0, "00000000"},
+    {1, "6016dc99"},
+    {3, "81c11327"},
+    {55, "5e3f7961"},
+    {56, "44ca4788"},
+    {64, "4f72b6ac"},
+    {65, "85ec4947"},
+    {111, "f2ea18d1"},
+    {112, "63c74a55"},
+    {127, "f66b4e53"},
+    {128, "e13aca28"},
+    {129, "ebe69157"},
+    {1024, "a1385306"},
+    {4096, "b7b42991"},
+    {5000, "4152da8f"},
 };
 
 inline constexpr test_vector crc64_vectors[] = {
