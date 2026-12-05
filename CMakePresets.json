@@ -28,7 +28,7 @@
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "/usr/bin/g++"
+        "CMAKE_C_COMPILER": "/usr/bin/gcc"
       }
     },
     {
@@ -42,7 +42,7 @@
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_CXX_COMPILER": "/usr/bin/g++"
+        "CMAKE_C_COMPILER": "/usr/bin/gcc"
       }
     },
     {
@@ -57,107 +57,7 @@
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "/usr/bin/clang++"
-      }
-    },
-    {
-      "name": "macos-debug",
-      "displayName": "macOS Clang Debug",
-      "inherits": "base",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Darwin"
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      },
-      "description": "Uses the platform default toolchain; pass -DCMAKE_CXX_COMPILER to override."
-    },
-    {
-      "name": "macos-release",
-      "displayName": "macOS Clang Release",
-      "inherits": "base",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Darwin"
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      },
-      "description": "Uses the platform default toolchain; pass -DCMAKE_CXX_COMPILER to override."
-    },
-    {
-      "name": "freebsd-debug",
-      "displayName": "FreeBSD Clang Debug",
-      "inherits": "base",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "FreeBSD"
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      },
-      "description": "Uses the platform default toolchain; pass -DCMAKE_CXX_COMPILER to override."
-    },
-    {
-      "name": "freebsd-release",
-      "displayName": "FreeBSD Clang Release",
-      "inherits": "base",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "FreeBSD"
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      },
-      "description": "Uses the platform default toolchain; pass -DCMAKE_CXX_COMPILER to override."
-    },
-    {
-      "name": "posix-debug",
-      "displayName": "Other POSIX Debug",
-      "description": "NetBSD, OpenBSD, DragonFly, illumos, Solaris, Cygwin. Uses the default c++ in PATH.",
-      "inherits": "base",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": [
-            "Linux",
-            "Windows",
-            "Darwin",
-            "FreeBSD"
-          ]
-        }
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
-      "name": "posix-release",
-      "displayName": "Other POSIX Release",
-      "description": "NetBSD, OpenBSD, DragonFly, illumos, Solaris, Cygwin. Uses the default c++ in PATH.",
-      "inherits": "base",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": [
-            "Linux",
-            "Windows",
-            "Darwin",
-            "FreeBSD"
-          ]
-        }
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_C_COMPILER": "/usr/bin/clang"
       }
     },
     {
@@ -175,7 +75,7 @@
       "cacheVariables": {
         "CMAKE_SYSTEM_NAME": "Windows",
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "x86_64-w64-mingw32-g++"
+        "CMAKE_C_COMPILER": "x86_64-w64-mingw32-gcc"
       },
       "description": "Cross build from a POSIX host; the .dll modules load on Windows 10 and newer."
     }
@@ -206,76 +106,6 @@
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Linux"
-      }
-    },
-    {
-      "name": "macos-debug",
-      "configurePreset": "macos-debug",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Darwin"
-      }
-    },
-    {
-      "name": "macos-release",
-      "configurePreset": "macos-release",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Darwin"
-      }
-    },
-    {
-      "name": "freebsd-debug",
-      "configurePreset": "freebsd-debug",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "FreeBSD"
-      }
-    },
-    {
-      "name": "freebsd-release",
-      "configurePreset": "freebsd-release",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "FreeBSD"
-      }
-    },
-    {
-      "name": "posix-debug",
-      "configurePreset": "posix-debug",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": [
-            "Linux",
-            "Windows",
-            "Darwin",
-            "FreeBSD"
-          ]
-        }
-      }
-    },
-    {
-      "name": "posix-release",
-      "configurePreset": "posix-release",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": [
-            "Linux",
-            "Windows",
-            "Darwin",
-            "FreeBSD"
-          ]
-        }
       }
     },
     {

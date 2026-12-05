@@ -1,121 +1,119 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# Helped by DeepSeek
 
 cmake_minimum_required(VERSION 3.16)
-project(tsubaki-providers LANGUAGES CXX)
+project(tsubaki-providers LANGUAGES C)
 
-# Same platform floor as tsubaki itself: files are read through fcntl.h and
-# unistd.h on POSIX, io.h and _wopen on Windows, and the module is loaded with
-# dlopen or LoadLibrary.
-
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
-# The contract header ships here as a copy of tsubaki's. Point
-# -DTSUBAKI_INCLUDE_DIR=<tsubaki>/include to build the same sources against
-# that tree instead of this copy.
-set(TSUBAKI_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    CACHE PATH "Directory holding dynamic_provider_header.hpp")
-if(NOT EXISTS "${TSUBAKI_INCLUDE_DIR}/dynamic_provider_header.hpp")
-    message(FATAL_ERROR
-        "dynamic_provider_header.hpp was not found in ${TSUBAKI_INCLUDE_DIR}. "
-        "Set -DTSUBAKI_INCLUDE_DIR to a directory that holds it.")
-endif()
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
 # Every module lands directly in the build directory, so a single
 # TSUBAKI_DYNAMIC_PROVIDER_PATHS entry covers the whole set.
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+# Cores shared by more than one module. Static, so each module carries only
+# the objects it actually references.
+add_library(tsubaki_c_core STATIC
+    src/provider_common.c
+    src/sha512_core.c
+    src/hmac_sha512.c
+    src/keccak_core.c
+    src/cshake_core.c
+    src/kangarootwelve.c
+    src/crc_core.c
+    src/blake2_core.c
+    src/hmac_blake2.c
+    src/kmac_core.c
+    src/blake3_core.c
+    src/sm3_core.c
+    src/hmac_sm3.c
+    src/cmac_core.c
+    src/sm4_core.c
+    src/aes_core.c
+    src/seed_core.c
+    src/camellia_core.c
+    src/aria_core.c)
+set_target_properties(tsubaki_c_core PROPERTIES
+    POSITION_INDEPENDENT_CODE ON)
+target_include_directories(tsubaki_c_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(tsubaki_c_core PRIVATE -Wall -Wextra -fvisibility=hidden)
+endif()
 
 # tsubaki loads files whose extension is .so on POSIX and .dll on Windows, and
 # it does not strip a "lib" prefix, so the output name has to be the algorithm
 # name itself.
 function(tsubaki_provider name)
     add_library(${name} MODULE ${ARGN})
-    # TSUBAKI_INCLUDE_DIR comes first so an external tsubaki tree, when given,
-    # supplies the contract header instead of our copy in include/.
-    target_include_directories(${name} PRIVATE
-        "${TSUBAKI_INCLUDE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_link_libraries(${name} PRIVATE tsubaki_c_core)
     set_target_properties(${name} PROPERTIES
         PREFIX ""
-        OUTPUT_NAME "${name}"
-        CXX_VISIBILITY_PRESET default)
-    # On Cygwin a MODULE library is a .dll, but tsubaki only dlopen's files
-    # named *.so. Linux, macOS and the BSDs already produce .so here.
+        OUTPUT_NAME "${name}")
     if(CYGWIN)
         set_target_properties(${name} PROPERTIES SUFFIX ".so")
     endif()
-    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(${name} PRIVATE -Wall -Wextra)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${name} PRIVATE -Wall -Wextra -fvisibility=hidden)
         if(WIN32)
-            # LoadLibrary fails on a module that still imports libstdc++-6.dll
-            # or libwinpthread-1.dll; a Windows machine has neither.
             target_link_options(${name} PRIVATE -static)
         endif()
     endif()
 endfunction()
 
-# Unkeyed digests.
-tsubaki_provider(blake3      src/hash/blake3.cpp)
-tsubaki_provider(keccak224   src/hash/keccak224.cpp)
-tsubaki_provider(keccak256   src/hash/keccak256.cpp)
-tsubaki_provider(keccak384   src/hash/keccak384.cpp)
-tsubaki_provider(keccak512   src/hash/keccak512.cpp)
-tsubaki_provider(shake128_256 src/hash/shake128_256.cpp)
-tsubaki_provider(shake256_512 src/hash/shake256_512.cpp)
-tsubaki_provider(turboshake128_256 src/hash/turboshake128_256.cpp)
-tsubaki_provider(turboshake256_512 src/hash/turboshake256_512.cpp)
-tsubaki_provider(kt128       src/hash/kt128.cpp)
-tsubaki_provider(kt256       src/hash/kt256.cpp)
-tsubaki_provider(ripemd160   src/hash/ripemd160.cpp)
-tsubaki_provider(sha512_224  src/hash/sha512_224.cpp)
-tsubaki_provider(sha512_256  src/hash/sha512_256.cpp)
-tsubaki_provider(sm3         src/hash/sm3.cpp)
-tsubaki_provider(sha3_224    src/hash/sha3_224.cpp)
-tsubaki_provider(sha3_384    src/hash/sha3_384.cpp)
-
-# Parameterised hashes; these use the extra-argument channel of the ABI.
-tsubaki_provider(blake2b     src/hash/blake2b.cpp)
-tsubaki_provider(blake2s     src/hash/blake2s.cpp)
-tsubaki_provider(cshake128   src/hash/cshake128.cpp)
-tsubaki_provider(cshake256   src/hash/cshake256.cpp)
-
-# Checksums: four or eight bytes wide, only usable because the minimum
-# checksum width dropped to CRC32's. crc32 carries the whole CRC-32 family
-# behind --variant, so eight parameter sets still cost one module.
-tsubaki_provider(crc32       src/hash/crc32.cpp)
-tsubaki_provider(crc64       src/hash/crc64.cpp)
-tsubaki_provider(adler32     src/hash/adler32.cpp)
-tsubaki_provider(xxh64       src/hash/xxh64.cpp)
-
-# Keyed / MAC constructions.
-tsubaki_provider(blake3_keyed src/mac/blake3_keyed.cpp)
-# BLAKE2's own keyed mode with the parameter block exposed, so these two also
-# use the extra-argument channel.
-tsubaki_provider(blake2b_mac src/mac/blake2b_mac.cpp)
-tsubaki_provider(blake2s_mac src/mac/blake2s_mac.cpp)
-tsubaki_provider(kmac128     src/mac/kmac128.cpp)
-tsubaki_provider(kmac256     src/mac/kmac256.cpp)
-tsubaki_provider(hmac_sm3    src/mac/hmac_sm3.cpp)
-tsubaki_provider(hmac_blake2b src/mac/hmac_blake2b.cpp)
-tsubaki_provider(hmac_blake2s src/mac/hmac_blake2s.cpp)
-tsubaki_provider(hmac_sha512_224 src/mac/hmac_sha512_224.cpp)
-tsubaki_provider(hmac_sha512_256 src/mac/hmac_sha512_256.cpp)
-tsubaki_provider(sm4_cmac    src/mac/sm4_cmac.cpp)
-tsubaki_provider(aes_cmac    src/mac/aes_cmac.cpp)
-tsubaki_provider(seed_cmac   src/mac/seed_cmac.cpp)
-tsubaki_provider(aria_cmac   src/mac/aria_cmac.cpp)
-tsubaki_provider(camellia_cmac src/mac/camellia_cmac.cpp)
+tsubaki_provider(adler32     hash/adler32.c)
+tsubaki_provider(xxh64       hash/xxh64.c)
+tsubaki_provider(sm3         hash/sm3.c)
+tsubaki_provider(ripemd160   hash/ripemd160.c)
+tsubaki_provider(sha512_224  hash/sha512_224.c)
+tsubaki_provider(sha512_256  hash/sha512_256.c)
+tsubaki_provider(hmac_sha512_224 mac/hmac_sha512_224.c)
+tsubaki_provider(hmac_sha512_256 mac/hmac_sha512_256.c)
+tsubaki_provider(keccak224       hash/keccak224.c)
+tsubaki_provider(keccak256       hash/keccak256.c)
+tsubaki_provider(keccak384       hash/keccak384.c)
+tsubaki_provider(keccak512       hash/keccak512.c)
+tsubaki_provider(sha3_224        hash/sha3_224.c)
+tsubaki_provider(sha3_384        hash/sha3_384.c)
+tsubaki_provider(shake128_256    hash/shake128_256.c)
+tsubaki_provider(shake256_512    hash/shake256_512.c)
+tsubaki_provider(turboshake128_256 hash/turboshake128_256.c)
+tsubaki_provider(turboshake256_512 hash/turboshake256_512.c)
+tsubaki_provider(cshake128     hash/cshake128.c)
+tsubaki_provider(cshake256     hash/cshake256.c)
+tsubaki_provider(kt128         hash/kt128.c)
+tsubaki_provider(kt256         hash/kt256.c)
+tsubaki_provider(crc32         hash/crc32.c)
+tsubaki_provider(crc64         hash/crc64.c)
+tsubaki_provider(blake2b       hash/blake2b.c)
+tsubaki_provider(blake2s       hash/blake2s.c)
+tsubaki_provider(blake2b_mac   mac/blake2b_mac.c)
+tsubaki_provider(blake2s_mac   mac/blake2s_mac.c)
+tsubaki_provider(hmac_blake2b  mac/hmac_blake2b.c)
+tsubaki_provider(hmac_blake2s  mac/hmac_blake2s.c)
+tsubaki_provider(kmac128       mac/kmac128.c)
+tsubaki_provider(kmac256       mac/kmac256.c)
+tsubaki_provider(blake3        hash/blake3.c)
+tsubaki_provider(blake3_keyed  mac/blake3_keyed.c)
+tsubaki_provider(hmac_sm3      mac/hmac_sm3.c)
+tsubaki_provider(sm4_cmac      mac/sm4_cmac.c)
+tsubaki_provider(aes_cmac      mac/aes_cmac.c)
+tsubaki_provider(seed_cmac     mac/seed_cmac.c)
+tsubaki_provider(camellia_cmac mac/camellia_cmac.c)
+tsubaki_provider(aria_cmac     mac/aria_cmac.c)
 
 # Vector check: cmake --build <dir> && ctest --test-dir <dir> --output-on-failure
-enable_testing()
-add_executable(check_vectors tests/check_vectors.cpp)
-target_include_directories(check_vectors PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_compile_options(check_vectors PRIVATE -Wall -Wextra)
-if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_link_options(check_vectors PRIVATE -static)
+option(BUILD_TESTING "Build the vector check" ON)
+if(BUILD_TESTING)
+    enable_testing()
+    add_executable(check_vectors tests/check_vectors.c)
+    target_include_directories(check_vectors PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    target_link_libraries(check_vectors PRIVATE ${CMAKE_DL_LIBS})
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(check_vectors PRIVATE -Wall -Wextra)
+    endif()
+    add_test(NAME check_vectors COMMAND check_vectors)
+    set_tests_properties(check_vectors PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
 endif()
-add_test(NAME provider_vectors COMMAND check_vectors)

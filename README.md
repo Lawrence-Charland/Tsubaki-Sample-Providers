@@ -1,13 +1,14 @@
 # tsubaki-providers
 
-Forty-one algorithms for the dynamic provider ABI of
-[tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next), built by one
-CMake project. Each module is a standalone `.so` (`.dll` on Windows) with no
-dependency beyond libstdc++, so a provider directory holds the whole set.
+Forty algorithms for the dynamic provider ABI of
+[tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next), written in C and
+built by one CMake project. Each module is a standalone `.so` (`.dll` on
+Windows) with no dependency beyond the C library, so a provider directory
+holds the whole set.
 
 为 [tsubaki](https://github.com/Lawrence-Charland/Tsubaki-Next) 的动态 provider
-ABI 提供四十个算法，全部由同一个 CMake 工程构建。每个模块都是独立的 `.so`
-（Windows 上是 `.dll`），除 libstdc++ 外没有依赖，一个目录就能放下全套。
+ABI 提供四十个算法，全部用 C 写成，由同一个 CMake 工程构建。每个模块都是独立的
+`.so`（Windows 上是 `.dll`），除 C 库外没有依赖，一个目录就能放下全套。
 
 | Module | Algorithm | Digest | Keyed |
 | --- | --- | --- | --- |
@@ -101,45 +102,41 @@ crc32c`; rewrite that header to `crc32` and add `# Argument:
 ## Layout / 目录结构
 
 ```
-src/hash/   unkeyed digests, one file per provider
-src/mac/    keyed constructions: HMAC, CMAC, KMAC, keyed BLAKE3
-include/    the ABI contract header and the shared hash/block-cipher cores
+hash/       unkeyed digests, one file per provider
+mac/        keyed constructions: HMAC, CMAC, KMAC, keyed BLAKE3
+include/    the ABI contract header and the shared core headers
+src/        the shared cores and the file loop
 tests/      the vector checker and its expected-value tables
 ```
 
-`src/hash/` 放无密钥摘要，`src/mac/` 放带密钥的 HMAC、CMAC、KMAC 与 keyed BLAKE3，
-`include/` 放 ABI 契约头和公用的哈希/分组密码核心，`tests/` 放向量检查和它的期望值
-表。源文件只用扁平 `#include`，也就是 `-Iinclude` 一挂就够，移动文件不用改包含路径。
+`hash/` 放无密钥摘要，`mac/` 放带密钥的 HMAC、CMAC、KMAC 与 keyed BLAKE3，
+`include/` 放 ABI 契约头和公用的核心头，`src/` 放核心实现和文件循环，`tests/` 放
+向量检查和它的期望值表。源文件只用扁平 `#include`，也就是 `-Iinclude` 一挂就够，
+移动文件不用改包含路径。
 
 ## Build / 构建
 
-Needs CMake 3.28 or newer with Ninja, and a C++23 compiler.
+Needs CMake 3.28 or newer with Ninja, and a C11 compiler.
 
-需要 CMake 3.28 或更新的版本（带 Ninja），以及支持 C++23 的编译器。
+需要 CMake 3.28 或更新的版本（带 Ninja），以及支持 C11 的编译器。
 
-The presets mirror the main tsubaki repository: `linux-gcc-debug`,
-`linux-gcc-release`, `linux-clang-debug` (a second compiler's opinion on
-warnings), `macos-debug`/`macos-release`, `freebsd-debug`/`freebsd-release`,
-and `posix-debug`/`posix-release` for the other POSIX systems. The Linux
-presets pin their compiler by absolute path, so pass
-`-DCMAKE_CXX_COMPILER=/path/to/c++` on the configure line if yours lives
-elsewhere; the rest use the platform default. `windows-x86_64-debug`
-cross-compiles the `.dll` modules from a POSIX host with
-`x86_64-w64-mingw32-g++`; a Windows host gets no preset, as in the main
-repository.
+The presets are just the ones this tree is developed with: `linux-gcc-debug`,
+`linux-gcc-release`, and `linux-clang-debug` for a second compiler's opinion
+on warnings. The Linux presets pin their compiler by absolute path, so pass
+`-DCMAKE_C_COMPILER=/path/to/cc` on the configure line if yours lives
+elsewhere. `windows-x86_64-debug` cross-compiles the `.dll` modules from a
+POSIX host with `x86_64-w64-mingw32-gcc`. Other systems configure with the
+default toolchain; no preset is needed.
 
 If you would rather not build anything, take the binary from the main
 repository's [releases page](https://github.com/Lawrence-Charland/Tsubaki-Next/releases):
 from 2.3.0 each tarball carries the modules built for the same target under
 `providers/`, and the Windows one carries `.dll` files.
 
-预设与 tsubaki 主仓库一致：`linux-gcc-debug`、`linux-gcc-release`、
-`linux-clang-debug`（换一个编译器核对告警）、`macos-debug`/`macos-release`、
-`freebsd-debug`/`freebsd-release`，以及其它 POSIX 系统用的
-`posix-debug`/`posix-release`。Linux 预设用绝对路径固定了编译器，装在别处就在配置时加
-`-DCMAKE_CXX_COMPILER=/path/to/c++`；其余预设交给系统默认编译器。
-`windows-x86_64-debug` 在 POSIX 宿主上用 `x86_64-w64-mingw32-g++` 交叉编译 `.dll`；
-和主仓库一样，Windows 宿主不对应任何预设。
+预设只保留这个仓库日常用的几个：`linux-gcc-debug`、`linux-gcc-release`，以及换一个
+编译器核对告警的 `linux-clang-debug`。Linux 预设用绝对路径固定了编译器，装在别处就在
+配置时加 `-DCMAKE_C_COMPILER=/path/to/cc`。`windows-x86_64-debug` 在 POSIX 宿主上用
+`x86_64-w64-mingw32-gcc` 交叉编译 `.dll`。其它系统用默认工具链配置即可，不需要预设。
 
 不想自己编译的话，直接去主仓库的[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)
 下载二进制：2.3.0 起每个包都在 `providers/` 里附带按同一目标构建的模块，Windows 包里
@@ -217,22 +214,21 @@ built-ins keep fixed, so `--length`, `--salt` and `--personal` work with a key.
 `kmac128`、`kmac256` 和几个 HMAC provider 则直接用密钥文本。
 
 Every module is compiled against
-[`include/dynamic_provider_header.hpp`](./include/dynamic_provider_header.hpp),
-a copy of tsubaki's contract: two required `extern "C"` symbols, an optional key
-pair, plus an optional `tsubaki_algo_info()`; `noexcept` throughout, lowercase
-hex of at least 32 characters; the module name is an identifier, not a promise
-about which parameters a run used. Every module here exports the
-optional symbol, so `tsubaki algo` has something to print. The key is
-passed with an explicit length, so a module built against the older two-argument
-`tsubaki_check_key()` has to be rebuilt. The `Source:`
-line in that output is tsubaki's own -- `built-in` or the module path -- and is
-not part of what a module returns.
+[`include/provider_abi.h`](./include/provider_abi.h), a C copy of tsubaki's
+contract: two required symbols, an optional key pair, plus an optional
+`tsubaki_algo_info()`; lowercase hex of at least 32 characters; the module name
+is an identifier, not a promise about which parameters a run used. Every
+module here exports the optional symbol, so `tsubaki algo` has something to
+print. The key is passed with an explicit length, so a module built against the
+older two-argument `tsubaki_check_key()` has to be rebuilt. The `Source:` line
+in that output is tsubaki's own -- `built-in` or the module path -- and is not
+part of what a module returns.
 
 每个模块都对着
-[`include/dynamic_provider_header.hpp`](./include/dynamic_provider_header.hpp)
-编译，那是 tsubaki 契约的副本：两个必需的 `extern "C"` 符号、一组可选的密钥符号，
-外加一个可选的 `tsubaki_algo_info()`，全程 `noexcept`、至少 32 个字符的小写十六进
-制；模块名只是标识符，不替这一次运行的参数作保证。本目录的模块全都导出了那个可选符号，所以 `tsubaki algo` 有东西可打。
+[`include/provider_abi.h`](./include/provider_abi.h) 编译，那是 tsubaki 契约的 C
+版本：两个必需的符号、一组可选的密钥符号，外加一个可选的 `tsubaki_algo_info()`，
+至少 32 个字符的小写十六进制；模块名只是标识符，不替这一次运行的参数作保证。本目录
+的模块全都导出了那个可选符号，所以 `tsubaki algo` 有东西可打。
 密钥带长度传递，所以按旧的单参数 `tsubaki_check_key()` 编译的模块必须重编译。
 输出里的 `Source:` 那一行是 tsubaki 自己加的——内建显示 `built-in`，动态模块显示
 `.so` 路径——不属于模块返回的内容。
@@ -240,14 +236,14 @@ not part of what a module returns.
 A provider crosses the ABI with plain data only: `const char *` arguments it may
 read, and a `tsubaki_checksum_result` returned by value whose digest buffer
 belongs to the caller. Nothing is allocated on one side and freed on the other,
-so a `-fPIC` C++23 shared object for the same architecture is enough; it does
-not have to share the host's standard library, but it must be self-contained
-and match the host's glibc generation.
+so a `-fPIC` C shared object for the same architecture is enough; it does not
+have to share the host's standard library, but it must be self-contained and
+match the host's glibc generation.
 
 provider 跨 ABI 走的只有纯数据：只能读的 `const char *` 参数，以及一个按值返回、
 摘要缓冲归调用方所有的 `tsubaki_checksum_result`。不会出现一边分配、另一边释放的
-情况，所以只要是一个同架构的 `-fPIC` C++23 动态库就够了；它不必和宿主共用同一套
-标准库，但必须自包含，并匹配宿主的 glibc 版本。
+情况，所以只要是一个同架构的 `-fPIC` C 动态库就够了；它不必和宿主共用同一套标准库，
+但必须自包含，并匹配宿主的 glibc 版本。
 
 ## Inner monologue / 内心 OS
 
