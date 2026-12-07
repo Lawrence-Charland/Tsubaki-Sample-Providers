@@ -178,9 +178,25 @@ tsubaki sum crc32 .                        # 8 hex characters, a checksum
 tsubaki sum crc32 --variant castagnoli .   # CRC-32C, the former crc32c module
 ```
 
-A built-in name always wins, so a provider cannot shadow one.
+A built-in name always wins, so a provider cannot shadow one. From tsubaki
+2.4.2 the built-in set gained `sha3_224`, `sha3_384`, `sha512_224` and
+`sha512_256` plus the HMACs `hmac_sha512_224` and `hmac_sha512_256`, so six
+modules here now collide with it: `sha3_224.so`, `sha3_384.so`,
+`sha512_224.so`, `sha512_256.so`, `hmac_sha512_224.so` and
+`hmac_sha512_256.so`. tsubaki reports each one as a DPF error on stderr and
+skips it, so the six names resolve to the built-in and hash the same value;
+manifests written with them keep verifying. On 2.4.1 and older all forty still
+load. Remove those modules from the provider directory if the messages are
+noise.
 
-内建算法名优先，provider 覆盖不了它们。
+内建算法名优先，provider 覆盖不了它们。从 tsubaki 2.4.2 起内建清单多了
+`sha3_224`、`sha3_384`、`sha512_224`、`sha512_256` 以及对应的
+`hmac_sha512_224`、`hmac_sha512_256`，本目录里有六个模块与它们重名：
+`sha3_224.so`、`sha3_384.so`、`sha512_224.so`、`sha512_256.so`、
+`hmac_sha512_224.so`、`hmac_sha512_256.so`。tsubaki 会为每个重名模块在 stderr
+打一条 DPF 错误并跳过它；这六个名字因此落到内建实现上，摘要值不变，用它们写的清单
+照样能验证。2.4.1 及更早的版本上四十个模块仍然全部可用。嫌消息杂就把这六个模块从
+目录里删掉。
 
 Six providers take a binary key. The ABI hands the key over as a byte string
 with an explicit length -- `tsubaki_check_key(key, length)` and
