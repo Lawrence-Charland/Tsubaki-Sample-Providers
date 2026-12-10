@@ -47,20 +47,13 @@ static const char arg_script[] =
 static const char usage_error[] = CSHAKE_NAME ": --custom takes a single "
     "string; --length takes a byte count from 1 to 128.";
 
-const char *tsubaki_provider_name(void)
-{
-    return CSHAKE_NAME;
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return CSHAKE_INFO;
-}
+const char *const tsubaki_provider_name = CSHAKE_NAME;
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info = CSHAKE_INFO;
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {
@@ -69,15 +62,9 @@ bool tsubaki_check_key(const char *key, size_t length)
     return true;
 }
 
-bool tsubaki_need_more_args(void)
-{
-    return true;
-}
+const bool tsubaki_need_more_args = true;
 
-const char *tsubaki_arg_definition(void)
-{
-    return arg_script;
-}
+const char *const tsubaki_arg_definition = arg_script;
 
 const char *tsubaki_take_args(struct tsubaki_pass_content *content, size_t cnt)
 {

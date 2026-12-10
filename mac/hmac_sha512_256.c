@@ -21,25 +21,19 @@ static void final_adapter(void *v, uint8_t *out, size_t *out_len)
 
 static const tsubaki_hash_ops ops = {update_adapter, final_adapter};
 
-const char *tsubaki_provider_name(void)
-{
-    return "hmac_sha512_256";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     32 bytes\n"
-           "Key:        any length\n"
-           "Note:       HMAC-SHA-512/256 (FIPS 180-4, RFC 2104). A 256-bit tag from the\n"
-           "            SHA-512 core.\n"
-           "            Part of tsubaki-providers:\n"
-           "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "hmac_sha512_256";
 
-bool tsubaki_is_keyed(void)
-{
-    return true;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     32 bytes\n"
+    "Key:        any length\n"
+    "Note:       HMAC-SHA-512/256 (FIPS 180-4, RFC 2104). A 256-bit tag from the\n"
+    "            SHA-512 core.\n"
+    "            Part of tsubaki-providers:\n"
+    "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = true;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

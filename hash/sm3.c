@@ -19,25 +19,19 @@ static void final_adapter(void *v, uint8_t *out, size_t *len)
 
 static const tsubaki_hash_ops ops = {update_adapter, final_adapter};
 
-const char *tsubaki_provider_name(void)
-{
-    return "sm3";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     32 bytes\n"
-           "Key:        none\n"
-           "Note:       SM3 (GB/T 32905-2016). The Chinese national hash, required by many\n"
-           "            domestic systems.\n"
-           "            Part of tsubaki-providers:\n"
-           "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "sm3";
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     32 bytes\n"
+    "Key:        none\n"
+    "Note:       SM3 (GB/T 32905-2016). The Chinese national hash, required by many\n"
+    "            domestic systems.\n"
+    "            Part of tsubaki-providers:\n"
+    "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

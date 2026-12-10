@@ -202,25 +202,19 @@ static void ripemd_final(void *v, uint8_t *out, size_t *out_len)
 
 static const tsubaki_hash_ops ripemd_ops = {ripemd_update, ripemd_final};
 
-const char *tsubaki_provider_name(void)
-{
-    return "ripemd160";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     20 bytes\n"
-           "Key:        none\n"
-           "Note:       RIPEMD-160 (ISO/IEC 10118-3). A 160-bit hash from the EU RIPE\n"
-           "            project, still used by Bitcoin.\n"
-           "            Part of tsubaki-providers:\n"
-           "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "ripemd160";
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     20 bytes\n"
+    "Key:        none\n"
+    "Note:       RIPEMD-160 (ISO/IEC 10118-3). A 160-bit hash from the EU RIPE\n"
+    "            project, still used by Bitcoin.\n"
+    "            Part of tsubaki-providers:\n"
+    "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

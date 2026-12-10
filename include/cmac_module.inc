@@ -42,20 +42,13 @@ static bool decode_key(const char *key, size_t length, uint8_t *out,
 #endif
 }
 
-const char *tsubaki_provider_name(void)
-{
-    return CMAC_NAME;
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return CMAC_INFO;
-}
+const char *const tsubaki_provider_name = CMAC_NAME;
 
-bool tsubaki_is_keyed(void)
-{
-    return true;
-}
+const char *const tsubaki_algo_info = CMAC_INFO;
+
+const bool tsubaki_is_keyed = true;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

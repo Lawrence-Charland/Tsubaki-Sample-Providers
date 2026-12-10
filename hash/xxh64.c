@@ -173,25 +173,19 @@ static void xxh64_final(void *v, uint8_t *out, size_t *out_len)
 
 static const tsubaki_hash_ops xxh64_ops = {xxh64_update, xxh64_final};
 
-const char *tsubaki_provider_name(void)
-{
-    return "xxh64";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     8 bytes\n"
-           "Key:        none\n"
-           "Note:       XXH64 with seed 0 (xxHash), the checksum zstd and lz4 frame formats\n"
-           "            use. Not a cryptographic digest.\n"
-           "            Part of tsubaki-providers:\n"
-           "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "xxh64";
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     8 bytes\n"
+    "Key:        none\n"
+    "Note:       XXH64 with seed 0 (xxHash), the checksum zstd and lz4 frame formats\n"
+    "            use. Not a cryptographic digest.\n"
+    "            Part of tsubaki-providers:\n"
+    "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

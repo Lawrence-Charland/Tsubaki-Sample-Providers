@@ -7,6 +7,7 @@
 
 #include "vectors.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +27,9 @@
 #endif
 
 #define TSUBAKI_MAX_RESULT_LENGTH 257
+/* The contract's revision, duplicated here on purpose: this file checks the
+ * built modules as black boxes and does not include the contract header. */
+#define TSUBAKI_ABI_VERSION 3
 
 struct tsubaki_checksum_result
 {
@@ -42,7 +46,6 @@ struct tsubaki_pass_content
 typedef struct tsubaki_checksum_result (*checksum_fn)(const char *, const char *,
                                                       size_t);
 typedef const char *(*take_args_fn)(struct tsubaki_pass_content *, size_t);
-typedef int (*need_args_fn)(void);
 
 static int failures;
 
@@ -50,12 +53,22 @@ static void *open_module(const char *name)
 {
     char path[256];
     void *handle;
+    const int *abi;
     snprintf(path, sizeof path, "./%s%s", name, MODULE_SUFFIX);
     handle = DLOPEN(path);
     if (handle == NULL)
     {
         ++failures;
         printf("FAIL load %s\n", path);
+        return NULL;
+    }
+    abi = (const int *)DLSYM(handle, "tsubaki_abi_version");
+    if (abi == NULL || *abi != TSUBAKI_ABI_VERSION)
+    {
+        ++failures;
+        printf("FAIL %s ABI version %d\n", name, abi != NULL ? *abi : -1);
+        DLCLOSE(handle);
+        return NULL;
     }
     return handle;
 }
@@ -96,13 +109,14 @@ static void report(const char *name, size_t len, int chunked, const char *got,
  * with contentc zero when the option was not given. */
 static int apply_args(void *handle, const char *const *values, size_t count)
 {
-    need_args_fn need = (need_args_fn)DLSYM(handle, "tsubaki_need_more_args");
+    const bool *need =
+        (const bool *)DLSYM(handle, "tsubaki_need_more_args");
     take_args_fn take;
     struct tsubaki_pass_content content[3];
     const char *slots[3];
     size_t i;
 
-    if (need == NULL || !need())
+    if (need == NULL || !*need)
         return 1;
     take = (take_args_fn)DLSYM(handle, "tsubaki_take_args");
     if (take == NULL)

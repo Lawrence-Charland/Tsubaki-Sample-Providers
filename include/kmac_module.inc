@@ -35,35 +35,22 @@ static const char arg_script[] =
     "    explanations = customization string;\n"
     "}\n";
 
-const char *tsubaki_provider_name(void)
-{
-    return KMAC_NAME;
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return KMAC_INFO;
-}
+const char *const tsubaki_provider_name = KMAC_NAME;
 
-bool tsubaki_is_keyed(void)
-{
-    return true;
-}
+const char *const tsubaki_algo_info = KMAC_INFO;
+
+const bool tsubaki_is_keyed = true;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {
     return key != NULL && length != 0;
 }
 
-bool tsubaki_need_more_args(void)
-{
-    return true;
-}
+const bool tsubaki_need_more_args = true;
 
-const char *tsubaki_arg_definition(void)
-{
-    return arg_script;
-}
+const char *const tsubaki_arg_definition = arg_script;
 
 const char *tsubaki_take_args(struct tsubaki_pass_content *content, size_t cnt)
 {

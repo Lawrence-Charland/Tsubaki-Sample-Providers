@@ -22,20 +22,13 @@ static void final_adapter(void *v, uint8_t *out, size_t *out_len)
 
 static const tsubaki_hash_ops ops = {update_adapter, final_adapter};
 
-const char *tsubaki_provider_name(void)
-{
-    return SPONGE_NAME;
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return SPONGE_INFO;
-}
+const char *const tsubaki_provider_name = SPONGE_NAME;
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info = SPONGE_INFO;
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

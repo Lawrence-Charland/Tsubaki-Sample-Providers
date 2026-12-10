@@ -40,23 +40,31 @@ struct tsubaki_pass_content
     const char **contentv;
 };
 
-TSUBAKI_EXPORT const char *tsubaki_provider_name(void);
+/* The revision these declarations belong to, separate from the version of the
+ * program that loads them. A module has to export it; loading one that speaks
+ * another revision is not protected. */
+#define TSUBAKI_ABI_VERSION 3
+
+/* The five constants below are data, not calls: a module defines each one
+ * with a single initializer, and nothing else may happen there. */
+TSUBAKI_EXPORT extern const int tsubaki_abi_version;
+TSUBAKI_EXPORT extern const char *const tsubaki_provider_name;
 
 /* Optional: a module may omit this symbol entirely. */
-TSUBAKI_EXPORT const char *tsubaki_algo_info(void);
+TSUBAKI_EXPORT extern const char *const tsubaki_algo_info;
 
-/* Optional. A missing symbol means unkeyed, exactly like returning false. */
-TSUBAKI_EXPORT bool tsubaki_is_keyed(void);
+/* Optional. A missing symbol means unkeyed, exactly like false. */
+TSUBAKI_EXPORT extern const bool tsubaki_is_keyed;
 
-/* Required when tsubaki_is_keyed() returns true. */
+/* Required when tsubaki_is_keyed is true. */
 TSUBAKI_EXPORT bool tsubaki_check_key(const char *key, size_t length);
 
 TSUBAKI_EXPORT struct tsubaki_checksum_result
     tsubaki_checksum_file(const char *path, const char *key, size_t length);
 
-/* Optional, but all three of the argument symbols stand or fall together. */
-TSUBAKI_EXPORT bool tsubaki_need_more_args(void);
-TSUBAKI_EXPORT const char *tsubaki_arg_definition(void);
+/* Optional, but the argument symbols stand or fall together. */
+TSUBAKI_EXPORT extern const bool tsubaki_need_more_args;
+TSUBAKI_EXPORT extern const char *const tsubaki_arg_definition;
 TSUBAKI_EXPORT const char *tsubaki_take_args(struct tsubaki_pass_content *content,
                                              size_t cnt);
 

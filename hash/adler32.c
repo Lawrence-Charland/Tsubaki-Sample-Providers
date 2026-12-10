@@ -57,25 +57,19 @@ static void adler32_final(void *v, uint8_t *out, size_t *out_len)
 
 static const tsubaki_hash_ops adler32_ops = {adler32_update, adler32_final};
 
-const char *tsubaki_provider_name(void)
-{
-    return "adler32";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     4 bytes\n"
-           "Key:        none\n"
-           "Note:       Adler-32 (zlib), two sums modulo 65521. Faster than CRC-32 and\n"
-           "            weaker. Not a cryptographic digest.\n"
-           "            Part of tsubaki-providers:\n"
-           "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "adler32";
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     4 bytes\n"
+    "Key:        none\n"
+    "Note:       Adler-32 (zlib), two sums modulo 65521. Faster than CRC-32 and\n"
+    "            weaker. Not a cryptographic digest.\n"
+    "            Part of tsubaki-providers:\n"
+    "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

@@ -36,20 +36,14 @@ static const char usage_error[] =
     "crc32: --variant takes one of ieee, castagnoli, bzip2, mpeg2, posix, "
     "jamcrc, xfer or autosar.";
 
-const char *tsubaki_provider_name(void)
-{
-    return "crc32";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     4 bytes\nKey:        none\nNote:       CRC-32, the zlib, PKZIP and Ethernet checksum, in eight\n            catalogue parameter sets: ieee (default), castagnoli (the\n            CRC-32C of ext4, btrfs and iSCSI), bzip2, mpeg2, posix,\n            jamcrc, xfer and autosar. Pick one with --variant, and\n            record it with -r--variant=NAME so verify reads the same\n            listing back. Not a cryptographic digest.\n            Part of tsubaki-providers:\n            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "crc32";
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     4 bytes\nKey:        none\nNote:       CRC-32, the zlib, PKZIP and Ethernet checksum, in eight\n            catalogue parameter sets: ieee (default), castagnoli (the\n            CRC-32C of ext4, btrfs and iSCSI), bzip2, mpeg2, posix,\n            jamcrc, xfer and autosar. Pick one with --variant, and\n            record it with -r--variant=NAME so verify reads the same\n            listing back. Not a cryptographic digest.\n            Part of tsubaki-providers:\n            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {
@@ -58,15 +52,9 @@ bool tsubaki_check_key(const char *key, size_t length)
     return true;
 }
 
-bool tsubaki_need_more_args(void)
-{
-    return true;
-}
+const bool tsubaki_need_more_args = true;
 
-const char *tsubaki_arg_definition(void)
-{
-    return arg_script;
-}
+const char *const tsubaki_arg_definition = arg_script;
 
 const char *tsubaki_take_args(struct tsubaki_pass_content *content, size_t cnt)
 {

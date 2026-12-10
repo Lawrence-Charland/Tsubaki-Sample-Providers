@@ -59,20 +59,13 @@ static const char usage_error[] =
     B2_NAME ": --length takes a byte count from 1 to " B2_STR(B2_MAX_OUT) "; --salt and "
     "--personal take exactly 32 hex characters (16 bytes).";
 
-const char *tsubaki_provider_name(void)
-{
-    return B2_NAME;
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return B2_INFO;
-}
+const char *const tsubaki_provider_name = B2_NAME;
 
-bool tsubaki_is_keyed(void)
-{
-    return B2_KEYED;
-}
+const char *const tsubaki_algo_info = B2_INFO;
+
+const bool tsubaki_is_keyed = B2_KEYED;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {
@@ -82,15 +75,9 @@ bool tsubaki_check_key(const char *key, size_t length)
            length <= blake2_max_out(B2_IS64);
 }
 
-bool tsubaki_need_more_args(void)
-{
-    return true;
-}
+const bool tsubaki_need_more_args = true;
 
-const char *tsubaki_arg_definition(void)
-{
-    return arg_script;
-}
+const char *const tsubaki_arg_definition = arg_script;
 
 const char *tsubaki_take_args(struct tsubaki_pass_content *content, size_t cnt)
 {

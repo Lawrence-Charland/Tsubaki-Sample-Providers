@@ -61,9 +61,9 @@ symbols:
   now takes the checksum to be whatever precedes the first space; older builds
   guessed by width and turn every such line into a path.
 - **Parameterised hashes** (`blake2b`, `blake2s`, `blake2b_mac`, `blake2s_mac`,
-  `cshake128`, `cshake256`, `kt128`, `kt256`, `kmac128`, `kmac256`) export
-  `tsubaki_need_more_args()` and
-  friends. With the defaults each one reproduces the plain algorithm the name
+  `cshake128`, `cshake256`, `kt128`, `kt256`, `kmac128`, `kmac256`) define
+  `tsubaki_need_more_args` as `true` and
+  ship its friends. With the defaults each one reproduces the plain algorithm the name
   promises, so a listing written without options stays valid; `tsubaki
   algo <name>` prints the ArgParser script that says what the module
   accepts.
@@ -85,8 +85,8 @@ crc32c`; rewrite that header to `crc32` and add `# Argument:
   tsubaki 2.1.3 能读回来，因为清单解析现在把第一个空格之前的整段当作校验和；
   更早的版本靠长度猜，这类行会被当成路径。
 - **参数化摘要**（`blake2b`、`blake2s`、`blake2b_mac`、`blake2s_mac`、
-  `cshake128`、`cshake256`、`kt128`、`kt256`、`kmac128`、`kmac256`）导出
-  `tsubaki_need_more_args()` 那一组符号。
+  `cshake128`、`cshake256`、`kt128`、`kt256`、`kmac128`、`kmac256`）把
+  `tsubaki_need_more_args` 定义为 `true`，并带上那一组符号。
   不给参数时，每个都复现名字所承诺的算法，所以不带选项写出的清单仍然有效；
   `tsubaki algo <名字>` 会打印模块接受的 ArgParser 脚本。
 
@@ -231,8 +231,8 @@ built-ins keep fixed, so `--length`, `--salt` and `--personal` work with a key.
 
 Every module is compiled against
 [`include/provider_abi.h`](./include/provider_abi.h), a C copy of tsubaki's
-contract: two required symbols, an optional key pair, plus an optional
-`tsubaki_algo_info()`; lowercase hex of at least 32 characters; the module name
+contract: the ABI version, two required symbols, an optional key pair, plus an
+optional `tsubaki_algo_info`; lowercase hex of at least 32 characters; the module name
 is an identifier, not a promise about which parameters a run used. Every
 module here exports the optional symbol, so `tsubaki algo` has something to
 print. The key is passed with an explicit length, so a module built against the
@@ -242,7 +242,8 @@ part of what a module returns.
 
 每个模块都对着
 [`include/provider_abi.h`](./include/provider_abi.h) 编译，那是 tsubaki 契约的 C
-版本：两个必需的符号、一组可选的密钥符号，外加一个可选的 `tsubaki_algo_info()`，
+版本：ABI 版本号、两个必需的符号、一组可选的密钥符号，外加一个可选的
+`tsubaki_algo_info`，
 至少 32 个字符的小写十六进制；模块名只是标识符，不替这一次运行的参数作保证。本目录
 的模块全都导出了那个可选符号，所以 `tsubaki algo` 有东西可打。
 密钥带长度传递，所以按旧的单参数 `tsubaki_check_key()` 编译的模块必须重编译。

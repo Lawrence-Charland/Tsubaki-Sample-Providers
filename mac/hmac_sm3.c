@@ -19,20 +19,14 @@ static void final_adapter(void *v, uint8_t *out, size_t *len)
 
 static const tsubaki_hash_ops ops = {update_adapter, final_adapter};
 
-const char *tsubaki_provider_name(void)
-{
-    return "hmac_sm3";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     32 bytes\nKey:        any length\nNote:       HMAC-SM3 (GB/T 32905-2016, RFC 2104). The Chinese standard hash\n            under HMAC.\n            Part of tsubaki-providers:\n            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "hmac_sm3";
 
-bool tsubaki_is_keyed(void)
-{
-    return true;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     32 bytes\nKey:        any length\nNote:       HMAC-SM3 (GB/T 32905-2016, RFC 2104). The Chinese standard hash\n            under HMAC.\n            Part of tsubaki-providers:\n            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = true;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {

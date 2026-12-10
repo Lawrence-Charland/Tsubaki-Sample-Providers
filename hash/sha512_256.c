@@ -19,25 +19,19 @@ static void final_adapter(void *v, uint8_t *out, size_t *out_len)
 
 static const tsubaki_hash_ops ops = {update_adapter, final_adapter};
 
-const char *tsubaki_provider_name(void)
-{
-    return "sha512_256";
-}
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-const char *tsubaki_algo_info(void)
-{
-    return "Digest:     32 bytes\n"
-           "Key:        none\n"
-           "Note:       SHA-512/256 (FIPS 180-4). SHA-512 truncated to 256 bits, with its\n"
-           "            own initial value.\n"
-           "            Part of tsubaki-providers:\n"
-           "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
-}
+const char *const tsubaki_provider_name = "sha512_256";
 
-bool tsubaki_is_keyed(void)
-{
-    return false;
-}
+const char *const tsubaki_algo_info =
+    "Digest:     32 bytes\n"
+    "Key:        none\n"
+    "Note:       SHA-512/256 (FIPS 180-4). SHA-512 truncated to 256 bits, with its\n"
+    "            own initial value.\n"
+    "            Part of tsubaki-providers:\n"
+    "            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.";
+
+const bool tsubaki_is_keyed = false;
 
 bool tsubaki_check_key(const char *key, size_t length)
 {
